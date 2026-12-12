@@ -346,6 +346,55 @@ void main() {
     },
   );
 
+  test('AdminCategoryNode.height counts the levels below a node', () {
+    final leaf = _node('leaf', 'Leaf');
+    final mid = _node('mid', 'Mid', [leaf]);
+    final root = _node('root', 'Root', [mid, _node('other', 'Other')]);
+    expect(leaf.height, 0);
+    expect(mid.height, 1);
+    expect(root.height, 2);
+  });
+
+  testWidgets('CategoriesScreen collapses and expands a branch', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(body: CategoriesScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Bánh mì cay'), findsOneWidget);
+
+    // Collapse the first branch via its chevron: its children disappear,
+    // siblings and other branches stay.
+    await tester.tap(find.byTooltip('Thu gọn danh mục con').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Bánh mì'), findsOneWidget);
+    expect(find.text('Bánh mì cay'), findsNothing);
+    expect(find.text('Bánh mì chà bông'), findsNothing);
+    expect(find.text('Bánh su kem'), findsOneWidget);
+
+    // Expand again.
+    await tester.tap(find.byTooltip('Mở danh mục con').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Bánh mì cay'), findsOneWidget);
+
+    // Collapse all / expand all.
+    await tester.tap(find.text('Thu gọn tất cả'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bánh mì cay'), findsNothing);
+    expect(find.text('Bánh su kem'), findsNothing);
+    expect(find.text('Bánh ngọt'), findsOneWidget);
+    await tester.tap(find.text('Mở rộng tất cả'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bánh su kem'), findsOneWidget);
+  });
+
   testWidgets('CategoriesScreen renders the tree with reorder buttons', (
     tester,
   ) async {
@@ -430,5 +479,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Chỉnh sửa danh mục'), findsOneWidget);
     expect(find.text('Bánh mì'), findsNWidgets(2));
+  });
+
+  testWidgets('parent picker hides categories that would exceed three levels', (
+    tester,
+  ) async {
+    // root → mid → leaf: the leaf is already on level 3 and cannot be a parent.
+    repo.tree = [
+      _node('root', 'Gốc', [
+        _node('mid', 'Giữa', [_node('leaf', 'Lá')]),
+      ]),
+    ];
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(body: CategoriesScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String?>));
+    await tester.pumpAndSettle();
+
+    // Menu entries live in the dropdown overlay: root and mid qualify (a new
+    // child lands on level 2 / 3), the level-3 leaf does not.
+    expect(find.text('Gốc'), findsWidgets);
+    expect(find.text('Giữa'), findsWidgets);
+    final menuItems = find.byType(DropdownMenuItem<String?>);
+    final labels = [
+      for (final item in tester.widgetList<DropdownMenuItem<String?>>(
+        menuItems,
+      ))
+        item.value,
+    ];
+    expect(labels, containsAll([null, 'root', 'mid']));
+    expect(labels, isNot(contains('leaf')));
   });
 }
