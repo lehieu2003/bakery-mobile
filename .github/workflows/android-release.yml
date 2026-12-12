@@ -1,0 +1,105 @@
+# Builds the signed Android release (prod flavor) when a release tag vX.Y.Z is
+# pushed, and publishes it as a GitHub Release with the .aab (Play Console) and
+# an .apk (direct install / testing) attached.
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE_BASE64    base64 of the upload keystore (.jks)
+#   ANDROID_KEYSTORE_PASSWORD  keystore password
+#   ANDROID_KEY_ALIAS          key alias
+#   ANDROID_KEY_PASSWORD       key password
+# Without them the build would fall back to the debug key, which Play rejects,
+# so the job stops instead.
+name: Android release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch: # manual run: builds the selected ref, uploads artifacts only
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tag must be on master and match pubspec version
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          git fetch origin master
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master \
+            || { echo "::error::$TAG is not on master"; exit 1; }
+          pub_version=$(sed -n 's/^version: \([0-9][0-9.]*\)+.*/\1/p' pubspec.yaml)
+          [ "v$pub_version" = "$TAG" ] \
+            || { echo "::error::pubspec version $pub_version does not match tag $TAG"; exit 1; }
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.32.4 # keep in sync with .fvmrc
+          channel: stable
+          cache: true
+
+      - name: Prepare signing and .env
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for v in KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::missing secret for $v"; exit 1; }
+          done
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+          # pubspec lists .env as an asset; prod ignores its contents.
+          cp .env.example .env
+
+      - name: Build app bundle (.aab)
+        run: flutter build appbundle --release --flavor prod --dart-define-from-file=config/prod.json
+
+      - name: Build APK
+        run: flutter build apk --release --flavor prod --dart-define-from-file=config/prod.json
+
+      - name: Name the artifacts
+        id: names
+        run: |
+          name="bakery-${{ github.ref_name }}"
+          [ "${{ github.ref_type }}" = "tag" ] || name="bakery-${GITHUB_SHA::7}"
+          mkdir -p dist
+          cp build/app/outputs/bundle/prodRelease/app-prod-release.aab "dist/$name.aab"
+          cp build/app/outputs/flutter-apk/app-prod-release.apk "dist/$name.apk"
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: dist/*
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag
