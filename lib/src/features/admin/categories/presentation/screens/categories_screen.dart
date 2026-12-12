@@ -1,8 +1,9 @@
 // Admin categories screen (section "Danh mục"): the tree rendered as flat
-// rows indented by depth (the server tree is two levels deep and short, so
-// no collapse state is kept — unlike an ExpansionTile this also makes every
-// row's tap open the editor). Up/down reorder within a node's own level,
-// delete behind a confirm dialog, FAB adds a root category.
+// rows indented by depth (not an ExpansionTile, so every row's tap still
+// opens the editor). A chevron on rows with children collapses/expands that
+// branch (everything starts expanded, like the web admin); up/down reorder
+// within a node's own level, delete behind a confirm dialog, FAB adds a
+// root category.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
@@ -66,8 +67,9 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   }
 }
 
-/// Loading / retry / empty / tree body of the categories screen.
-class _CategoriesBody extends StatelessWidget {
+/// Loading / retry / empty / tree body of the categories screen. Owns the
+/// set of collapsed branches (view-only state, lost with the screen).
+class _CategoriesBody extends StatefulWidget {
   const _CategoriesBody({
     required this.state,
     required this.onRetry,
@@ -79,18 +81,51 @@ class _CategoriesBody extends StatelessWidget {
   final Future<void> Function() onRefresh;
 
   @override
+  State<_CategoriesBody> createState() => _CategoriesBodyState();
+}
+
+class _CategoriesBodyState extends State<_CategoriesBody> {
+  /// Ids of nodes whose children are hidden.
+  final Set<String> _collapsed = {};
+
+  CategoriesAdminState get state => widget.state;
+
+  void _toggle(String id) {
+    setState(() {
+      if (!_collapsed.remove(id)) _collapsed.add(id);
+    });
+  }
+
+  /// Every node that has children — the only ones that can collapse.
+  Set<String> _parentIds() => {
+    for (final node in AdminCategoryNode.flattenAll(state.tree))
+      if (node.children.isNotEmpty) node.id,
+  };
+
+  void _toggleAll(Set<String> parentIds, {required bool collapse}) {
+    setState(() {
+      _collapsed
+        ..clear()
+        ..addAll(collapse ? parentIds : const <String>{});
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (state.isLoading && state.tree.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
     if (state.error != null && state.tree.isEmpty) {
-      return ErrorRetryWidget(message: state.error!, onRetry: onRetry);
+      return ErrorRetryWidget(message: state.error!, onRetry: widget.onRetry);
     }
     if (state.tree.isEmpty) {
       return const _EmptyCategories();
     }
+    final parentIds = _parentIds();
+    final allCollapsed =
+        parentIds.isNotEmpty && parentIds.every(_collapsed.contains);
     return RefreshIndicator(
-      onRefresh: onRefresh,
+      onRefresh: widget.onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
@@ -100,6 +135,18 @@ class _CategoriesBody extends StatelessWidget {
           AppSpacing.x3l,
         ),
         children: [
+          if (parentIds.isNotEmpty)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => _toggleAll(parentIds, collapse: !allCollapsed),
+                icon: Icon(
+                  allCollapsed ? Icons.unfold_more : Icons.unfold_less,
+                  size: 18,
+                ),
+                label: Text(allCollapsed ? 'Mở rộng tất cả' : 'Thu gọn tất cả'),
+              ),
+            ),
           for (final (index, node) in state.tree.indexed)
             ..._rowsOf(node, siblings: state.tree, index: index, depth: 0),
         ],
@@ -115,15 +162,24 @@ class _CategoriesBody extends StatelessWidget {
     required int index,
     required int depth,
   }) {
+    final collapsed = _collapsed.contains(node.id);
     return [
-      _CategoryRow(node: node, siblings: siblings, index: index, depth: depth),
-      for (final (childIndex, child) in node.children.indexed)
-        ..._rowsOf(
-          child,
-          siblings: node.children,
-          index: childIndex,
-          depth: depth + 1,
-        ),
+      _CategoryRow(
+        node: node,
+        siblings: siblings,
+        index: index,
+        depth: depth,
+        collapsed: collapsed,
+        onToggle: () => _toggle(node.id),
+      ),
+      if (!collapsed)
+        for (final (childIndex, child) in node.children.indexed)
+          ..._rowsOf(
+            child,
+            siblings: node.children,
+            index: childIndex,
+            depth: depth + 1,
+          ),
     ];
   }
 }
@@ -163,19 +219,24 @@ class _EmptyCategories extends StatelessWidget {
 
 /// One category row: name + slug, up/down (same-level reorder, disabled at
 /// the level's edges), delete (confirm-guarded) and tap → the edit sheet.
-/// Indented by [depth] levels.
+/// Indented by [depth] levels; a node with children shows a chevron that
+/// calls [onToggle] to collapse/expand its branch.
 class _CategoryRow extends ConsumerWidget {
   const _CategoryRow({
     required this.node,
     required this.siblings,
     required this.index,
     required this.depth,
+    required this.collapsed,
+    required this.onToggle,
   });
 
   final AdminCategoryNode node;
   final List<AdminCategoryNode> siblings;
   final int index;
   final int depth;
+  final bool collapsed;
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -184,12 +245,16 @@ class _CategoryRow extends ConsumerWidget {
       padding: EdgeInsets.only(left: depth * AppSpacing.xl),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-        leading: Icon(
-          node.children.isEmpty
-              ? Icons.category_outlined
-              : Icons.folder_outlined,
-          color: AppTheme.warmBrown,
-        ),
+        leading: node.children.isEmpty
+            ? const Icon(Icons.category_outlined, color: AppTheme.warmBrown)
+            : IconButton(
+                icon: Icon(
+                  collapsed ? Icons.chevron_right : Icons.expand_more,
+                  color: AppTheme.warmBrown,
+                ),
+                tooltip: collapsed ? 'Mở danh mục con' : 'Thu gọn danh mục con',
+                onPressed: onToggle,
+              ),
         title: Text(
           node.name,
           maxLines: 1,

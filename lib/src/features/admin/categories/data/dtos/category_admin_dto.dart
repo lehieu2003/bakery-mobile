@@ -2,7 +2,7 @@ import 'package:bakery_mobile/src/features/admin/categories/domain/models/admin_
 import 'package:bakery_mobile/src/features/admin/shared/utils/json_num.dart';
 
 /// Parses category payloads of `/api/admin/categories` into
-/// [AdminCategoryNode]s. The list route returns a two-level tree; create
+/// [AdminCategoryNode]s. The list route returns a tree of up to three levels; create
 /// and update return a single `{ category: {...} }` node (without
 /// children). Extra Prisma fields (`parentId`, `displayOrder`, `_count`,
 /// ...) are tolerated and ignored.

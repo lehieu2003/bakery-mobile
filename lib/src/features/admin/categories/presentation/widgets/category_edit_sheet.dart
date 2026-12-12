@@ -52,17 +52,23 @@ class _CategoryEditSheetState extends ConsumerState<_CategoryEditSheet> {
     super.dispose();
   }
 
-  /// Every category of the current tree except the edited node's own
-  /// subtree (a category cannot be its own parent), flattened depth-first
-  /// with its depth for the dropdown indent.
+  /// Every category of the current tree that may become the parent:
+  /// not the edited node's own subtree (a category cannot be its own
+  /// parent) and not deep enough to push the edited node — together with
+  /// its own children — past [AdminCategoryNode.maxLevel] (the server
+  /// rejects that). Flattened depth-first with its depth for the indent.
   List<_ParentOption> _parentOptions(List<AdminCategoryNode> tree) {
     final excluded = widget.node == null
         ? const <String>{}
         : widget.node!.flatten().map((node) => node.id).toSet();
+    // Levels the edited node's subtree adds below it (0 when creating).
+    final subtreeHeight = widget.node?.height ?? 0;
     List<_ParentOption> walk(List<AdminCategoryNode> nodes, int depth) => [
       for (final node in nodes)
         if (!excluded.contains(node.id)) ...[
-          (node: node, depth: depth),
+          // depth 0 = level 1: a child of this node lands on level depth + 2.
+          if (depth + 2 + subtreeHeight <= AdminCategoryNode.maxLevel)
+            (node: node, depth: depth),
           ...walk(node.children, depth + 1),
         ],
     ];

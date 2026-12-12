@@ -19,10 +19,10 @@ void main() {
       expect(
         resolveBaseUrl(
           flavor: AppFlavor.prod,
-          defined: 'https://phuong-loan-bakery.vercel.app/',
+          defined: 'https://bakery.lehieu.dev/',
           envFile: 'http://10.0.2.2:3000',
         ),
-        'https://phuong-loan-bakery.vercel.app',
+        'https://bakery.lehieu.dev',
       );
     });
 
