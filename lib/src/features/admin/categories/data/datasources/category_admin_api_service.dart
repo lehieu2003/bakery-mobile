@@ -9,7 +9,7 @@ class CategoryAdminApiService {
   final ApiClient _client;
 
   /// GET /api/admin/categories — the full category tree (roots with nested
-  /// `children`, two levels deep, ordered by displayOrder). Requires the
+  /// `children`, up to three levels deep, ordered by displayOrder). Requires the
   /// ADMIN role. Returns `{ categories: TREE }`.
   Future<Map<String, dynamic>> getCategories() async {
     final response = await _client.get('/api/admin/categories');
