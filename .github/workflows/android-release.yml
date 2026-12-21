@@ -55,6 +55,12 @@ jobs:
           channel: stable
           cache: true
 
+      # lehieu_* packages come from a private pub repository.
+      - name: Private pub repository token
+        env:
+          LEHIEU_PUB_TOKEN: ${{ secrets.LEHIEU_PUB_TOKEN }}
+        run: printf "%s" "$LEHIEU_PUB_TOKEN" | dart pub token add https://pub.lehieu.dev
+
       - name: Prepare signing and .env
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

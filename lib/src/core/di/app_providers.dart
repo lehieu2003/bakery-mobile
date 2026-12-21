@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bakery_mobile/src/features/admin/dashboard/presentation/controllers/dashboard_view_model.dart';
 import 'package:bakery_mobile/src/features/admin/orders/presentation/controllers/order_detail_view_model.dart';
 import 'package:bakery_mobile/src/features/admin/orders/presentation/controllers/orders_admin_view_model.dart';
+import 'package:bakery_mobile/src/features/app_guard/presentation/controllers/app_guard_view_model.dart';
 import 'package:bakery_mobile/src/features/auth/presentation/controllers/auth_view_model.dart';
 import 'package:bakery_mobile/src/features/addresses/presentation/controllers/addresses_view_model.dart';
 import 'package:bakery_mobile/src/features/blog/presentation/controllers/blog_view_model.dart';
@@ -32,6 +33,8 @@ final onboardingViewModelProvider =
     NotifierProvider<OnboardingViewModel, OnboardingState>(
       OnboardingViewModel.new,
     );
+final appGuardViewModelProvider =
+    NotifierProvider<AppGuardViewModel, AppGuardState>(AppGuardViewModel.new);
 final cartViewModelProvider = NotifierProvider<CartViewModel, CartState>(
   CartViewModel.new,
 );

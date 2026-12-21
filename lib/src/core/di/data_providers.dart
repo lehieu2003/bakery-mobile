@@ -1,11 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lehieu_app_guard/lehieu_app_guard.dart'
+    show AppGuard, AppVersion;
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:bakery_mobile/src/core/auth/session_manager.dart';
 import 'package:bakery_mobile/src/core/config/app_config.dart';
 import 'package:bakery_mobile/src/core/network/api_client.dart';
 import 'package:bakery_mobile/src/core/storage/onboarding_storage.dart';
+import 'package:bakery_mobile/src/core/storage/preferences_key_value_store.dart';
 import 'package:bakery_mobile/src/core/storage/device_id_storage.dart';
 import 'package:bakery_mobile/src/core/storage/token_storage.dart';
+import 'package:bakery_mobile/src/features/app_guard/data/datasources/app_config_api_service.dart';
 import 'package:bakery_mobile/src/features/admin/categories/data/datasources/category_admin_api_service.dart';
 import 'package:bakery_mobile/src/features/admin/categories/data/repositories/category_admin_repository.dart';
 import 'package:bakery_mobile/src/features/admin/customers/data/datasources/customer_admin_api_service.dart';
@@ -72,6 +78,22 @@ final sessionManagerProvider = Provider<SessionManager>((ref) {
     refresh: (token) => AuthApiService(
       ApiClient(baseUrl: config.baseUrl, tokenProvider: () async => token),
     ).refreshSession(),
+  );
+});
+
+/// Startup gate fed by `/app-config.json` on bakery-web; the last good
+/// policy and the update snooze live in shared_preferences.
+final appGuardProvider = FutureProvider<AppGuard>((ref) async {
+  final config = ref.watch(appConfigProvider);
+  final info = await PackageInfo.fromPlatform();
+  final api = AppConfigApiService(
+    baseUrl: config.baseUrl,
+    platform: defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
+  );
+  return AppGuard(
+    currentVersion: AppVersion.parse(info.version),
+    load: api.loadPolicy,
+    store: PreferencesKeyValueStore(),
   );
 });
 
