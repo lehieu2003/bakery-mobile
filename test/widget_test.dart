@@ -15,6 +15,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/open_app_guard.dart';
+
 void main() {
   // AppGate's bootstrap reads the session token through TokenStorage, which
   // uses the secure-storage plugin; unmocked, that read never completes.
@@ -25,6 +27,7 @@ void main() {
   Future<void> pumpAppGate(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [openAppGuardOverride()],
         child: MaterialApp(theme: AppTheme.light(), home: const AppGate()),
       ),
     );

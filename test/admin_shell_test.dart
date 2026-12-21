@@ -15,6 +15,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/open_app_guard.dart';
+
 /// Fake pattern như test/auth_view_model_test.dart: subclass + override.
 class _FakeAdminAuthViewModel extends AuthViewModel {
   bool logoutCalled = false;
@@ -81,6 +83,7 @@ Future<void> _pumpAppGate(
       overrides: [
         authViewModelProvider.overrideWith(createAuth),
         onboardingViewModelProvider.overrideWith(createOnboarding),
+        openAppGuardOverride(),
       ],
       child: MaterialApp(theme: AppTheme.light(), home: const AppGate()),
     ),
