@@ -22,6 +22,8 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.1.0" apply false
     // Push (FCM): reads android/app/google-services.json; see docs/push-notifications.md.
     id("com.google.gms.google-services") version "4.4.2" apply false
+    // Crash reports: tags each build so Crashlytics can match its crashes.
+    id("com.google.firebase.crashlytics") version "3.0.2" apply false
 }
 
 include(":app")
