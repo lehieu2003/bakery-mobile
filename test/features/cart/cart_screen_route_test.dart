@@ -1,4 +1,7 @@
+import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/screens/cart_screen.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/controllers/main_tab_controller.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +58,24 @@ void main() {
     await tester.pumpAndSettle();
 
     _expectCartScreenOnItsOwn();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('an empty cart leads back to the products', (tester) async {
+    await _pumpShell(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MainLayout)),
+    );
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Giỏ hàng trống'), findsOneWidget);
+
+    await tester.tap(find.text('Xem bánh'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CartScreen), findsNothing);
+    expect(container.read(mainTabProvider), MainTab.search);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

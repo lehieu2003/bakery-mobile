@@ -5,17 +5,22 @@ import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 
 /// "Nothing here" state: muted [message], optionally with an [icon] above
-/// it, centered in the available space.
+/// it and an [actionLabel] button below that runs [onAction], centered in the
+/// available space.
 class EmptyStateWidget extends StatelessWidget {
   const EmptyStateWidget({
     super.key,
     required this.message,
     this.icon,
+    this.actionLabel,
+    this.onAction,
     this.padding = const EdgeInsets.all(AppSpacing.xxl),
   });
 
   final String message;
   final IconData? icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -40,6 +45,10 @@ class EmptyStateWidget extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppTheme.warmBrown),
             ),
+            if (actionLabel != null) ...[
+              const Gap(AppSpacing.md),
+              OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
+            ],
           ],
         ),
       ),

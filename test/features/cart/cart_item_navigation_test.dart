@@ -61,4 +61,29 @@ void main() {
     expect(find.byType(ProductDetailScreen), findsNothing);
     expect(find.text('2'), findsOneWidget);
   });
+
+  testWidgets('the quantity buttons are named and big enough to tap', (
+    tester,
+  ) async {
+    await pumpCart(tester);
+    await tester.pumpAndSettle();
+
+    for (final label in ['Giảm số lượng', 'Tăng số lượng', 'Xóa khỏi giỏ']) {
+      expect(find.byTooltip(label), findsOneWidget, reason: label);
+      // The tooltip wraps the visible circle; the padded tap area is the
+      // whole button.
+      final size = tester.getSize(
+        find.ancestor(
+          of: find.byTooltip(label),
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(size.width, greaterThanOrEqualTo(48), reason: label);
+      expect(size.height, greaterThanOrEqualTo(48), reason: label);
+    }
+
+    await tester.tap(find.byTooltip('Giảm số lượng'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bánh kem dâu'), findsNothing);
+  });
 }

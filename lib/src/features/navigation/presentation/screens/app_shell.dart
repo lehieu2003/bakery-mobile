@@ -84,11 +84,16 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
             ),
       bottomNavigationBar: hideShellChrome
           ? null
-          : _BottomNavigator(
-              currentIndex: index,
-              onTap: ref.read(mainTabProvider.notifier).select,
-            ),
+          : _BottomNavigator(currentIndex: index, onTap: _onTabTap),
     );
+  }
+
+  void _onTabTap(int tab) {
+    if (tab == ref.read(mainTabProvider)) {
+      ref.read(tabReselectProvider.notifier).reselect(tab);
+    } else {
+      ref.read(mainTabProvider.notifier).select(tab);
+    }
   }
 
   /// The cart is its own screen on top of the shell, without the bottom

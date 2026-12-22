@@ -25,6 +25,7 @@ import 'package:bakery_mobile/src/core/theme/app_durations.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 import 'package:bakery_mobile/src/shared/utils/motion.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/controllers/main_tab_controller.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/shell_clearance.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -45,6 +46,7 @@ class _HomeView extends ConsumerStatefulWidget {
 
 class _HomeViewState extends ConsumerState<_HomeView> {
   final PageController _bannerController = PageController();
+  final ScrollController _scrollController = ScrollController();
   Timer? _bannerTimer;
   int _bannerIndex = 0;
   int _bannerCount = 0;
@@ -75,6 +77,7 @@ class _HomeViewState extends ConsumerState<_HomeView> {
   void dispose() {
     _bannerTimer?.cancel();
     _bannerController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -87,6 +90,18 @@ class _HomeViewState extends ConsumerState<_HomeView> {
       _bannerIndex = 0;
     }
     final showInitialSkeleton = vm.isLoading && vm.bestSellers.isEmpty;
+    ref.listen(tabReselectProvider, (_, next) {
+      if (next?.tab != MainTab.home || !_scrollController.hasClients) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scrollController.jumpTo(0);
+      } else {
+        _scrollController.animateTo(
+          0,
+          duration: AppDurations.medium,
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
 
     return Scaffold(
       backgroundColor: AppTheme.canvasCream,
@@ -94,6 +109,7 @@ class _HomeViewState extends ConsumerState<_HomeView> {
         onRefresh: ref.read(homeViewModelProvider.notifier).loadInitial,
         child: ListView(
           key: HomeKeys.list,
+          controller: _scrollController,
           padding: EdgeInsets.only(bottom: shellBottomClearance(context)),
           children: [
             HomeHeader(

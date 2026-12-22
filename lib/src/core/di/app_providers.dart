@@ -26,6 +26,10 @@ final addressesViewModelProvider =
 final mainTabProvider = NotifierProvider.autoDispose<MainTabController, int>(
   MainTabController.new,
 );
+final tabReselectProvider =
+    NotifierProvider.autoDispose<TabReselectController, TabReselect?>(
+      TabReselectController.new,
+    );
 final authViewModelProvider = NotifierProvider<AuthViewModel, AuthState>(
   AuthViewModel.new,
 );

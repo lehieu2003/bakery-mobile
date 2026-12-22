@@ -181,9 +181,13 @@ class _SearchViewState extends ConsumerState<_SearchView> {
           if (!vm.isLoading && vm.error == null && vm.sortedProducts.isEmpty)
             EmptyStateWidget(
               key: SearchKeys.empty,
+              icon: vm.query.isEmpty ? null : Icons.search_off,
               message: vm.query.isEmpty
                   ? 'Chưa có sản phẩm.'
-                  : 'Không tìm thấy sản phẩm.',
+                  : 'Không tìm thấy "${vm.query}".\n'
+                        'Thử từ khóa ngắn hơn hoặc tên loại bánh.',
+              actionLabel: vm.query.isEmpty ? null : 'Xóa tìm kiếm',
+              onAction: _controller.clear,
             ),
           ...vm.sortedProducts.map(
             (product) => SearchProductTile(
