@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/features/catalog/domain/models/product.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/controllers/search_view_model.dart';
@@ -48,6 +50,56 @@ void main() {
       'page': 1,
       'limit': 16,
       'search': 'bánh',
+    });
+  });
+
+  group('answers that arrive out of order', () {
+    /// The unfiltered list answers only when [slowAll] completes; a search
+    /// with a keyword answers at once with no products.
+    Completer<void> stubSlowUnfilteredList() {
+      final slowAll = Completer<void>();
+      api.stub('GET', productsPath, (call) async {
+        if (call.query?['search'] == null) {
+          await slowAll.future;
+          return fixtureData(productsSuccess);
+        }
+        return fixtureData(productsEmpty);
+      });
+      return slowAll;
+    }
+
+    test('an earlier search that answers last is ignored', () async {
+      final slowAll = stubSlowUnfilteredList();
+      final container = makeContainer(api);
+      final vm = container.read(searchViewModelProvider.notifier);
+
+      final all = vm.search('');
+      await vm.search('Tiramisu');
+      slowAll.complete();
+      await all;
+
+      final state = container.read(searchViewModelProvider);
+      expect(state.query, 'Tiramisu');
+      expect(state.products, isEmpty);
+      expect(state.isLoading, isFalse);
+    });
+
+    test('a next page of an earlier search is not added', () async {
+      stubSearch(api);
+      final container = makeContainer(api);
+      final vm = container.read(searchViewModelProvider.notifier);
+      await vm.search('');
+      final slowAll = stubSlowUnfilteredList();
+
+      final more = vm.loadMore();
+      await vm.search('Tiramisu');
+      slowAll.complete();
+      await more;
+
+      final state = container.read(searchViewModelProvider);
+      expect(state.query, 'Tiramisu');
+      expect(state.products, isEmpty);
+      expect(state.isLoadingMore, isFalse);
     });
   });
 
