@@ -297,7 +297,9 @@ void main() {
         matching: find.text(_productQuery),
       ),
     );
-    await _back(tester);
+    // The wishlist is a tab, not a pushed screen: back here would leave the
+    // app. Go home through the tab bar instead.
+    await _tap(tester, find.byIcon(Icons.home_outlined));
 
     // Restore the original state.
     await _openProduct(tester);
