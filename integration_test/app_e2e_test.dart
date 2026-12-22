@@ -281,7 +281,14 @@ void main() {
 
     await _back(tester); // PDP → search
     await _tap(tester, find.byIcon(Icons.home_outlined));
-    await _tap(tester, find.byIcon(Icons.favorite_border_rounded));
+    // The tab's heart is the same glyph as the product cards' hearts: find
+    // the tab by its name.
+    await _tap(
+      tester,
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Yêu thích',
+      ),
+    );
     await _waitFor(tester, find.byType(WishlistScreen));
     await _waitFor(
       tester,
