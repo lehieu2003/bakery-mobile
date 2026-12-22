@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +10,10 @@ import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 import 'package:bakery_mobile/src/features/auth/presentation/widgets/login_verification_view.dart';
+import 'package:bakery_mobile/src/features/auth/presentation/widgets/auth_bakery_header.dart';
+import 'package:bakery_mobile/src/features/auth/presentation/widgets/google_sign_in_button.dart';
+import 'package:bakery_mobile/src/features/auth/presentation/widgets/auth_or_divider.dart';
+import 'package:bakery_mobile/src/features/auth/presentation/widgets/auth_error_banner.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
@@ -79,7 +81,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const _BakeryHeader(),
+                          const AuthBakeryHeader(),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(
                               AppSpacing.xxl,
@@ -203,21 +205,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             const Gap(AppSpacing.md),
           ],
           if (viewModel.errorMessage != null) ...[
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Text(
-                  viewModel.errorMessage!,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onErrorContainer,
-                  ),
-                ),
-              ),
-            ),
+            AuthErrorBanner(message: viewModel.errorMessage!),
             const Gap(AppSpacing.md),
           ],
           FilledButton(
@@ -243,65 +231,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
           if (!_isReset && !_otpSent) ...[
             const Gap(AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: Divider(
-                    color: Colors.brown.withValues(alpha: 0.2),
-                    height: 1,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: Text(
-                    'HOẶC',
-                    style: TextStyle(
-                      color: AppTheme.textMuted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Divider(
-                    color: Colors.brown.withValues(alpha: 0.2),
-                    height: 1,
-                  ),
-                ),
-              ],
-            ),
+            const AuthOrDivider(),
             const Gap(AppSpacing.md),
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF2C1810),
-                minimumSize: const Size.fromHeight(50),
-                side: BorderSide(color: Colors.brown.withValues(alpha: 0.25)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.xl),
-                ),
-              ),
+            GoogleSignInButton(
               onPressed: viewModel.isSubmitting ? null : _loginWithGoogle,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  _GoogleLogo(size: 18),
-                  Gap(AppSpacing.xs),
-                  Flexible(
-                    child: Text(
-                      'Đăng nhập bằng Google',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ],
           const Gap(AppSpacing.md),
@@ -448,157 +381,4 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
   }
-}
-
-class _BakeryHeader extends StatelessWidget {
-  const _BakeryHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 178,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 2.2, sigmaY: 2.2),
-            child: Image.asset(
-              'assets/images/auth_bakery_header.png',
-              fit: BoxFit.cover,
-            ),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppTheme.authHeroFadeTop,
-                  AppTheme.authHeroFadeMiddle,
-                  AppTheme.authHeroFadeBottom,
-                ],
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceAuthPill,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  border: Border.all(color: AppTheme.outlineBeige),
-                ),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: Text(
-                    'PHƯƠNG LOAN BAKERY',
-                    style: TextStyle(
-                      color: AppTheme.textBrandPill,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GoogleLogo extends StatelessWidget {
-  const _GoogleLogo({this.size = 20});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size(size, size),
-      painter: const _GoogleLogoPainter(),
-    );
-  }
-}
-
-class _GoogleLogoPainter extends CustomPainter {
-  const _GoogleLogoPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-
-    final bluePaint = Paint()..color = const Color(0xFF4285F4);
-    final greenPaint = Paint()..color = const Color(0xFF34A853);
-    final yellowPaint = Paint()..color = const Color(0xFFFBBC05);
-    final redPaint = Paint()..color = const Color(0xFFEA4335);
-
-    // Blue horizontal bar
-    final bluePath = Path()
-      ..moveTo(w * 0.95, h * 0.5)
-      ..lineTo(w * 0.5, h * 0.5)
-      ..lineTo(w * 0.5, h * 0.35)
-      ..lineTo(w * 0.93, h * 0.35)
-      ..arcToPoint(
-        Offset(w * 0.88, h * 0.72),
-        radius: Radius.circular(w * 0.45),
-      )
-      ..close();
-    canvas.drawPath(bluePath, bluePaint);
-
-    // Green bottom arc
-    final greenPath = Path()
-      ..moveTo(w * 0.88, h * 0.72)
-      ..arcToPoint(
-        Offset(w * 0.28, h * 0.82),
-        radius: Radius.circular(w * 0.45),
-      )
-      ..lineTo(w * 0.38, h * 0.64)
-      ..arcToPoint(
-        Offset(w * 0.76, h * 0.60),
-        radius: Radius.circular(w * 0.28),
-      )
-      ..close();
-    canvas.drawPath(greenPath, greenPaint);
-
-    // Yellow left arc
-    final yellowPath = Path()
-      ..moveTo(w * 0.28, h * 0.82)
-      ..arcToPoint(
-        Offset(w * 0.28, h * 0.18),
-        radius: Radius.circular(w * 0.45),
-      )
-      ..lineTo(w * 0.38, h * 0.36)
-      ..arcToPoint(
-        Offset(w * 0.38, h * 0.64),
-        radius: Radius.circular(w * 0.28),
-      )
-      ..close();
-    canvas.drawPath(yellowPath, yellowPaint);
-
-    // Red top arc
-    final redPath = Path()
-      ..moveTo(w * 0.28, h * 0.18)
-      ..arcToPoint(
-        Offset(w * 0.78, h * 0.22),
-        radius: Radius.circular(w * 0.45),
-      )
-      ..lineTo(w * 0.65, h * 0.38)
-      ..arcToPoint(
-        Offset(w * 0.38, h * 0.36),
-        radius: Radius.circular(w * 0.28),
-      )
-      ..close();
-    canvas.drawPath(redPath, redPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
