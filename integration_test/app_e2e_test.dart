@@ -378,6 +378,13 @@ void main() {
     if (orderTile.evaluate().isEmpty) {
       throw TestFailure('No #BK order tile appeared on the profile screen');
     }
+    // The bottom bar floats over the list: a tile that stopped behind it
+    // would hand the tap to a tab. Centre the tile first.
+    await Scrollable.ensureVisible(
+      tester.element(orderTile.first),
+      alignment: 0.5,
+    );
+    await _settle(tester, 300);
     await tester.tap(orderTile.first);
     await _waitFor(tester, find.byType(OrderDetailScreen));
     await _waitFor(tester, find.text('Tổng cộng'));
