@@ -3,6 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bakery_mobile/src/core/config/app_config.dart';
+import 'package:bakery_mobile/src/core/crash/crash_reporting.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/navigation/app_navigator.dart';
 import 'package:bakery_mobile/src/core/push/push_messaging.dart';
@@ -29,6 +30,8 @@ Future<void> main() async {
     );
   }
   final pushMessaging = await initPushMessaging();
+  // After push: Firebase is started there.
+  await initCrashReporting(enabled: config.isProd);
   runApp(
     ProviderScope(
       overrides: [pushMessagingProvider.overrideWithValue(pushMessaging)],
