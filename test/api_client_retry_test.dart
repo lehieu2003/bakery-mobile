@@ -36,12 +36,10 @@ void main() {
         baseUrl: 'http://api.test',
         tokenProvider: () async =>
             tokens.length > 1 ? tokens.removeAt(0) : tokens.first,
+        httpClient: _server('tok-new', seen),
       );
 
-      final data = await http.runWithClient(
-        () => client.get('/api/admin/orders'),
-        () => _server('tok-new', seen),
-      );
+      final data = await client.get('/api/admin/orders');
 
       expect(data, {'ok': true});
       expect(seen, ['Bearer tok-old', 'Bearer tok-new']);
@@ -53,13 +51,11 @@ void main() {
     final client = ApiClient(
       baseUrl: 'http://api.test',
       tokenProvider: () async => 'tok-old',
+      httpClient: _server('tok-new', seen),
     );
 
     await expectLater(
-      http.runWithClient(
-        () => client.get('/api/admin/orders'),
-        () => _server('tok-new', seen),
-      ),
+      client.get('/api/admin/orders'),
       throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 401)),
     );
     expect(seen, ['Bearer tok-old']);
@@ -71,13 +67,11 @@ void main() {
     final client = ApiClient(
       baseUrl: 'http://api.test',
       tokenProvider: () async => tokens.removeAt(0),
+      httpClient: _server('tok-new', seen),
     );
 
     await expectLater(
-      http.runWithClient(
-        () => client.post('/api/auth/login'),
-        () => _server('tok-new', seen),
-      ),
+      client.post('/api/auth/login'),
       throwsA(isA<ApiException>()),
     );
     expect(seen, [null]);
@@ -89,13 +83,11 @@ void main() {
     final client = ApiClient(
       baseUrl: 'http://api.test',
       tokenProvider: () async => 'tok-${n++}',
+      httpClient: _server('never', seen),
     );
 
     await expectLater(
-      http.runWithClient(
-        () => client.get('/api/admin/orders'),
-        () => _server('never', seen),
-      ),
+      client.get('/api/admin/orders'),
       throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 401)),
     );
     expect(seen, ['Bearer tok-0', 'Bearer tok-1']);
