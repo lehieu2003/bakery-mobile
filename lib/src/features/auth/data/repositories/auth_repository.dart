@@ -1,20 +1,28 @@
 import 'package:bakery_mobile/src/core/auth/session_manager.dart';
+import 'package:bakery_mobile/src/core/network/api_exception.dart';
 import 'package:bakery_mobile/src/features/auth/domain/models/user.dart';
 import 'package:bakery_mobile/src/features/auth/data/datasources/auth_api_service.dart';
+import 'package:bakery_mobile/src/features/auth/data/datasources/user_cache_storage.dart';
+import 'package:bakery_mobile/src/features/auth/data/dtos/user_dto.dart';
 import 'package:bakery_mobile/src/core/storage/token_storage.dart';
 
 class AuthRepository {
-  AuthRepository({required this.tokenStorage, required this.authApiService});
+  AuthRepository({
+    required this.tokenStorage,
+    required this.authApiService,
+    UserCacheStorage? userCache,
+  }) : userCache = userCache ?? UserCacheStorage();
 
   final TokenStorage tokenStorage;
   final AuthApiService authApiService;
+  final UserCacheStorage userCache;
 
   Future<User> login({required String email, required String password}) async {
     final result = await authApiService.login(email: email, password: password);
     final user = result.user.toDomain();
     final token = result.token;
     if (token.isNotEmpty) {
-      await _startSession(token);
+      await _startSession(token, result.user);
     }
     return user;
   }
@@ -27,7 +35,7 @@ class AuthRepository {
     final user = result.user.toDomain();
     final token = result.token;
     if (token.isNotEmpty) {
-      await _startSession(token);
+      await _startSession(token, result.user);
     }
     return user;
   }
@@ -41,7 +49,9 @@ class AuthRepository {
       challengeId: challengeId,
       otp: otp,
     );
-    if (result.token.isNotEmpty) await _startSession(result.token);
+    if (result.token.isNotEmpty) {
+      await _startSession(result.token, result.user);
+    }
     return result.user.toDomain();
   }
 
@@ -64,17 +74,26 @@ class AuthRepository {
     final user = result.user.toDomain();
     final token = result.token;
     if (token.isNotEmpty) {
-      await _startSession(token);
+      await _startSession(token, result.user);
     }
     return user;
   }
 
   /// Login responses carry no expiry: assume a full server lifetime so the
   /// session manager rotates it on schedule instead of immediately.
-  Future<void> _startSession(String token) => tokenStorage.saveToken(
-    token,
-    expiresAt: DateTime.now().add(sessionLifetime),
-  );
+  Future<void> _startSession(String token, UserDto user) async {
+    await tokenStorage.saveToken(
+      token,
+      expiresAt: DateTime.now().add(sessionLifetime),
+    );
+    await userCache.save(user);
+  }
+
+  /// Drops the session and the user remembered with it.
+  Future<void> _endSession() async {
+    await tokenStorage.clearToken();
+    await userCache.clear();
+  }
 
   Future<void> resetPassword({required String email}) {
     return authApiService.resetPassword(email: email);
@@ -97,18 +116,25 @@ class AuthRepository {
     if (token == null || token.isEmpty) return null;
 
     try {
-      return (await authApiService.me()).toDomain();
-    } catch (_) {
-      await tokenStorage.clearToken();
-      return null;
+      final user = await authApiService.me();
+      await userCache.save(user);
+      return user.toDomain();
+    } on ApiException catch (error) {
+      // Only the server's 401 ends a session. Offline, a timeout or a 5xx
+      // says nothing about it: open as the user last confirmed (null when
+      // none is remembered yet — the token is kept for the next launch).
+      if (error.kind == ApiErrorKind.unauthorized) {
+        await _endSession();
+        return null;
+      }
+      return (await userCache.read())?.toDomain();
     }
   }
 
   Future<User> updateProfile({String? name, String? phone}) async {
-    return (await authApiService.updateProfile(
-      name: name,
-      phone: phone,
-    )).toDomain();
+    final user = await authApiService.updateProfile(name: name, phone: phone);
+    await userCache.save(user);
+    return user.toDomain();
   }
 
   Future<void> requestDeleteAccountOtp() =>
@@ -118,14 +144,14 @@ class AuthRepository {
   /// too. On failure (wrong code, open orders) the session stays valid.
   Future<void> deleteAccount({required String otp}) async {
     await authApiService.deleteAccount(otp: otp);
-    await tokenStorage.clearToken();
+    await _endSession();
   }
 
   Future<void> logout() async {
     try {
       await authApiService.logout();
     } finally {
-      await tokenStorage.clearToken();
+      await _endSession();
     }
   }
 }
