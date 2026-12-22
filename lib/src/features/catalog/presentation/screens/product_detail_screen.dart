@@ -329,7 +329,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     detailDiscount: detailDiscount,
                     originalPrice: originalPrice,
                     currentPrice: currentPrice,
-                    productId: product.id,
+                    hasVariants: hasVariants,
                   ),
                   const Gap(AppSpacing.lg),
                   const Divider(),
