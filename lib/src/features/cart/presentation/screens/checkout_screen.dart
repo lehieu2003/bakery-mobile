@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:bakery_mobile/src/features/membership/presentation/member_discount_label.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/network/connectivity.dart';
@@ -184,6 +185,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final auth = ref.watch(authViewModelProvider);
     final orders = ref.watch(ordersViewModelProvider);
     final addresses = ref.watch(addressesViewModelProvider);
+    final tier = ref.watch(membershipViewModelProvider).benefits?.currentTier;
     ref.listen(addressesViewModelProvider, (_, next) {
       _handleAddressesChanged(next);
     });
@@ -257,6 +259,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               isApplyingIncentive: _isApplyingIncentive,
               onRetryPricing: _loadIncentivesAndPricing,
               total: total,
+              memberDiscountLabel: memberDiscountLabel(
+                tierLabel: tier?.label,
+                percent: tier?.discountPercent,
+              ),
             ),
             const Gap(AppSpacing.lg),
             FilledButton(

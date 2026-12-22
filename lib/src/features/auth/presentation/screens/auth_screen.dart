@@ -293,7 +293,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       return 'Tạo tài khoản tiệm bánh bằng email và mã OTP.';
     }
     if (_isRegister) return 'Nhập mã OTP đã gửi để hoàn tất hồ sơ của bạn.';
-    return 'Chào mừng bạn quay lại với những bánh tươi mỗi ngày.';
+    return 'Đăng nhập để đặt bánh tươi mỗi ngày.';
   }
 
   String _primaryCta() {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 
+import 'package:bakery_mobile/src/features/membership/presentation/member_discount_label.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/core/utils/image_url.dart';
@@ -102,7 +103,13 @@ class CartScreen extends ConsumerWidget {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      '${membership.benefits?.currentTier.label ?? 'Thành viên'} tiết kiệm',
+                                      memberDiscountLabel(
+                                        tierLabel: membership
+                                            .benefits
+                                            ?.currentTier
+                                            .label,
+                                        percent: discountPercent,
+                                      ),
                                       style: Theme.of(
                                         context,
                                       ).textTheme.bodyMedium,

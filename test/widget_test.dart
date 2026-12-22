@@ -62,7 +62,7 @@ void main() {
     expect(prefs.getBool('bakery_onboarding_seen'), isTrue);
     expect(find.text('Email'), findsOneWidget);
     expect(
-      find.text('Chào mừng bạn quay lại với những bánh tươi mỗi ngày.'),
+      find.text('Đăng nhập để đặt bánh tươi mỗi ngày.'),
       findsOneWidget,
     );
   });

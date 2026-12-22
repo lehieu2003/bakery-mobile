@@ -22,6 +22,7 @@ class CheckoutOrderSummaryCard extends StatelessWidget {
     required this.isApplyingIncentive,
     required this.onRetryPricing,
     required this.total,
+    this.memberDiscountLabel = 'Ưu đãi thành viên',
   });
 
   final List<CartItem> items;
@@ -33,6 +34,9 @@ class CheckoutOrderSummaryCard extends StatelessWidget {
   final bool isApplyingIncentive;
   final VoidCallback onRetryPricing;
   final double total;
+
+  /// Same wording as the cart's discount line (see `memberDiscountLabel`).
+  final String memberDiscountLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +75,7 @@ class CheckoutOrderSummaryCard extends StatelessWidget {
             if (membershipDiscount > 0)
               SummaryRowWidget(
                 variant: SummaryRowVariant.emphasis,
-                label: 'Ưu đãi hội viên',
+                label: memberDiscountLabel,
                 value: '-${formatVnd(membershipDiscount)}',
                 valueColor: AppTheme.warmBrown,
               ),

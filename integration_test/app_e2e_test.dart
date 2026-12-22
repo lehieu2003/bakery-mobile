@@ -238,7 +238,7 @@ void main() {
     tester,
   ) async {
     await _launch(tester);
-    await _waitFor(tester, find.text('Danh Mục Sản Phẩm'));
+    await _waitFor(tester, find.text('Danh mục sản phẩm'));
     await _waitFor(tester, find.textContaining('₫'));
   }, timeout: _timeout);
 

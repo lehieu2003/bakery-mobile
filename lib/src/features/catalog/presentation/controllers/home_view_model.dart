@@ -7,7 +7,7 @@ import 'package:bakery_mobile/src/features/catalog/domain/models/category.dart';
 import 'package:bakery_mobile/src/features/catalog/domain/models/product.dart';
 import 'package:bakery_mobile/src/shared/utils/error_message.dart';
 
-/// Products in the home "Gợi Ý Dành Cho Bạn" grid.
+/// Products in the home "Gợi ý dành cho bạn" grid.
 const int _personalizedLimit = 8;
 
 class HomeState {
@@ -73,12 +73,18 @@ class HomeViewModel extends Notifier<HomeState> {
 
       final bestSellers = results[2] as List<Product>;
       final personalized = results[3] as PersonalizedProductsResult;
+      // Personalized picks fall back to best sellers, so the same product can
+      // come back twice; it is shown once, under "Sản phẩm nổi bật".
+      final bestSellerIds = {for (final p in bestSellers) p.id};
       state = state.copyWith(
         isLoading: false,
         banners: results[0] as List<BannerItem>,
         categories: results[1] as List<Category>,
         bestSellers: bestSellers,
-        personalizedProducts: personalized.products,
+        personalizedProducts: [
+          for (final p in personalized.products)
+            if (!bestSellerIds.contains(p.id)) p,
+        ],
         personalizedSource: personalized.source,
         personalizedReason: personalized.reason,
       );

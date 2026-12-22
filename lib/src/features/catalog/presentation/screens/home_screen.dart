@@ -146,7 +146,7 @@ class _HomeViewState extends ConsumerState<_HomeView> {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: _HomeSectionTitle(
-                title: 'Danh Mục Sản Phẩm',
+                title: 'Danh mục sản phẩm',
                 icon: Icons.grid_view_rounded,
               ),
             ),
@@ -168,7 +168,7 @@ class _HomeViewState extends ConsumerState<_HomeView> {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: _HomeSectionTitle(
-                  title: 'Gợi Ý Dành Cho Bạn',
+                  title: 'Gợi ý dành cho bạn',
                   icon: Icons.favorite_rounded,
                 ),
               ),
@@ -214,7 +214,7 @@ class _HomeViewState extends ConsumerState<_HomeView> {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: _HomeSectionTitle(
-                title: 'Sản Phẩm Nổi Bật',
+                title: 'Sản phẩm nổi bật',
                 icon: Icons.auto_awesome_rounded,
               ),
             ),
