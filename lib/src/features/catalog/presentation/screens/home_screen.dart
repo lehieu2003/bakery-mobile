@@ -25,9 +25,8 @@ import 'package:bakery_mobile/src/core/theme/app_durations.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 import 'package:bakery_mobile/src/shared/utils/motion.dart';
-
-/// Bottom space so the last content clears the floating navigation bar.
-const double _navBarClearance = 96;
+import 'package:bakery_mobile/src/features/navigation/presentation/controllers/main_tab_controller.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/shell_clearance.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -47,6 +46,7 @@ class _HomeView extends ConsumerStatefulWidget {
 
 class _HomeViewState extends ConsumerState<_HomeView> {
   final PageController _bannerController = PageController();
+  final ScrollController _scrollController = ScrollController();
   Timer? _bannerTimer;
   int _bannerIndex = 0;
   int _bannerCount = 0;
@@ -77,6 +77,7 @@ class _HomeViewState extends ConsumerState<_HomeView> {
   void dispose() {
     _bannerTimer?.cancel();
     _bannerController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -89,6 +90,18 @@ class _HomeViewState extends ConsumerState<_HomeView> {
       _bannerIndex = 0;
     }
     final showInitialSkeleton = vm.isLoading && vm.bestSellers.isEmpty;
+    ref.listen(tabReselectProvider, (_, next) {
+      if (next?.tab != MainTab.home || !_scrollController.hasClients) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scrollController.jumpTo(0);
+      } else {
+        _scrollController.animateTo(
+          0,
+          duration: AppDurations.medium,
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
 
     return Scaffold(
       backgroundColor: AppTheme.canvasCream,
@@ -96,7 +109,8 @@ class _HomeViewState extends ConsumerState<_HomeView> {
         onRefresh: ref.read(homeViewModelProvider.notifier).loadInitial,
         child: ListView(
           key: HomeKeys.list,
-          padding: const EdgeInsets.only(bottom: _navBarClearance),
+          controller: _scrollController,
+          padding: EdgeInsets.only(bottom: shellBottomClearance(context)),
           children: [
             HomeHeader(
               unreadCount: notifications.unreadCount,
@@ -148,7 +162,7 @@ class _HomeViewState extends ConsumerState<_HomeView> {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: _HomeSectionTitle(
-                title: 'Danh Mục Sản Phẩm',
+                title: 'Danh mục sản phẩm',
                 icon: Icons.grid_view_rounded,
               ),
             ),
@@ -170,7 +184,7 @@ class _HomeViewState extends ConsumerState<_HomeView> {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: _HomeSectionTitle(
-                  title: 'Gợi Ý Dành Cho Bạn',
+                  title: 'Gợi ý dành cho bạn',
                   icon: Icons.favorite_rounded,
                 ),
               ),
@@ -216,7 +230,7 @@ class _HomeViewState extends ConsumerState<_HomeView> {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: _HomeSectionTitle(
-                title: 'Sản Phẩm Nổi Bật',
+                title: 'Sản phẩm nổi bật',
                 icon: Icons.auto_awesome_rounded,
               ),
             ),

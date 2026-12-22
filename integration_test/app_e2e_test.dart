@@ -238,7 +238,7 @@ void main() {
     tester,
   ) async {
     await _launch(tester);
-    await _waitFor(tester, find.text('Danh Mục Sản Phẩm'));
+    await _waitFor(tester, find.text('Danh mục sản phẩm'));
     await _waitFor(tester, find.textContaining('₫'));
   }, timeout: _timeout);
 
@@ -331,7 +331,7 @@ void main() {
     await _tap(tester, find.text('Tiến hành thanh toán'));
     await _waitFor(tester, find.byType(CheckoutScreen));
     await _scrollTo(tester, find.text('VNPAY (QR/ATM/Visa)'));
-    expect(find.text('Tiền mặt (COD)'), findsOneWidget);
+    expect(find.text('Tiền mặt tại tiệm'), findsOneWidget);
     await _scrollTo(tester, find.text('Đặt hàng'));
 
     if (_write) {

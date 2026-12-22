@@ -8,6 +8,7 @@ import 'package:bakery_mobile/src/features/reviews/data/datasources/reviews_api_
 import 'package:bakery_mobile/src/features/reviews/data/repositories/reviews_repository.dart';
 import 'package:bakery_mobile/src/features/reviews/presentation/widgets/product_reviews_section.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -239,6 +240,38 @@ void main() {
         'Vui lòng đăng nhập để đánh giá sản phẩm',
       );
     });
+  });
+
+  testWidgets('the rating summary uses the room beside the write button', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(650, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          reviewsRepositoryProvider.overrideWithValue(
+            ReviewsRepository(_FakeReviewsApiService()),
+          ),
+          authViewModelProvider.overrideWith(_FakeAuthViewModel.new),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: _FakePdp(productId: 'p-1', key: ValueKey('s1')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final summary = tester.renderObject<RenderParagraph>(
+      find.textContaining('đánh giá)'),
+    );
+    expect(summary.didExceedMaxLines, isFalse);
   });
 
   group('ProductReviewsSection (two PDPs stacked)', () {

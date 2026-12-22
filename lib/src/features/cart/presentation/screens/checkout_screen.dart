@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:bakery_mobile/src/features/membership/presentation/member_discount_label.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/network/connectivity.dart';
 import 'package:bakery_mobile/src/features/addresses/domain/models/address.dart';
 import 'package:bakery_mobile/src/features/addresses/presentation/controllers/addresses_view_model.dart';
 import 'package:bakery_mobile/src/features/cart/domain/models/cart_item.dart';
+import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_bottom_bar.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_customer_card.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_incentives_card.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_order_result_dialog.dart';
@@ -157,6 +159,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     });
   }
 
+  void _enterAddressManually() {
+    setState(() {
+      _selectedAddressId = null;
+      _selectedAddressLine = null;
+      _addressCtrl.clear();
+    });
+  }
+
   void _handleAddressesChanged(AddressesState next) {
     // Drop a selection whose address disappeared (deleted in the address
     // book, or on sign-out).
@@ -184,6 +194,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final auth = ref.watch(authViewModelProvider);
     final orders = ref.watch(ordersViewModelProvider);
     final addresses = ref.watch(addressesViewModelProvider);
+    final tier = ref.watch(membershipViewModelProvider).benefits?.currentTier;
     ref.listen(addressesViewModelProvider, (_, next) {
       _handleAddressesChanged(next);
     });
@@ -209,6 +220,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Thanh toán')),
+      bottomNavigationBar: CheckoutBottomBar(
+        key: const Key('checkout-bottom-bar'),
+        total: total,
+        canPlaceOrder: canPlaceOrder,
+        isCreatingOrder: orders.isCreatingOrder,
+        isOnline: isOnline,
+        errorMessage: orders.errorMessage,
+        onPlaceOrder: () =>
+            _placeOrder(items: cart.items, email: auth.user?.email),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -226,6 +247,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               savedAddresses: addresses.items,
               selectedAddressId: _selectedAddressId,
               onSelectAddress: _selectAddress,
+              onEnterAddressManually: _enterAddressManually,
             ),
             const Gap(AppSpacing.md),
             CheckoutIncentivesCard(
@@ -243,6 +265,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             const Gap(AppSpacing.md),
             CheckoutPaymentMethodCard(
               paymentMethod: _paymentMethod,
+              deliveryMethod: _deliveryMethod,
               isCreatingOrder: orders.isCreatingOrder,
               onChanged: (method) => setState(() => _paymentMethod = method),
             ),
@@ -257,43 +280,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               isApplyingIncentive: _isApplyingIncentive,
               onRetryPricing: _loadIncentivesAndPricing,
               total: total,
-            ),
-            const Gap(AppSpacing.lg),
-            FilledButton(
-              onPressed: !canPlaceOrder
-                  ? null
-                  : () =>
-                        _placeOrder(items: cart.items, email: auth.user?.email),
-              child: orders.isCreatingOrder
-                  ? const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        Gap(AppSpacing.md),
-                        Text('Đang tạo đơn…'),
-                      ],
-                    )
-                  : const Text('Đặt hàng'),
-            ),
-            if (!isOnline) ...[
-              const Gap(AppSpacing.sm),
-              Text(
-                'Đang mất kết nối mạng — kết nối lại để đặt hàng.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              memberDiscountLabel: memberDiscountLabel(
+                tierLabel: tier?.label,
+                percent: tier?.discountPercent,
               ),
-            ],
-            if (orders.errorMessage != null) ...[
-              const Gap(AppSpacing.md),
-              Text(
-                orders.errorMessage!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
+            ),
           ],
         ),
       ),

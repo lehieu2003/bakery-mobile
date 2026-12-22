@@ -87,6 +87,10 @@ void main() {
   });
 
   testWidgets('scrolling to the end loads the next page', (tester) async {
+    // A short screen, so the first page overflows it and has to be scrolled.
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
     stubSearch(api);
     api.stub('GET', productsPath, pagedProducts);
 
@@ -140,5 +144,29 @@ void main() {
       isTrue,
     );
     expect(api.callsTo('GET', productsPath), hasLength(1));
+  });
+
+  testWidgets('no results for a query offer to clear it', (tester) async {
+    stubSearch(api, products: productsEmpty);
+    await pumpApp(tester, const SearchScreen(), api: api);
+    await tester.pumpAndSettle();
+    final input = find.descendant(
+      of: find.byKey(SearchKeys.input),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(input, 'banh mi');
+    await tester.pump(AppDurations.searchDebounce);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Không tìm thấy "banh mi"'), findsOneWidget);
+    await tester.tap(find.text('Xóa tìm kiếm'));
+    await tester.pump(AppDurations.searchDebounce);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+    expect(
+      api.callsTo('GET', productsPath).last.query?['search'] ?? '',
+      isEmpty,
+    );
   });
 }

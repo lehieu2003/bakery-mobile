@@ -3,6 +3,8 @@ import 'package:gap/gap.dart';
 
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 import 'package:bakery_mobile/src/features/addresses/domain/models/address.dart';
+import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_pickup_info.dart';
+import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_saved_address_sheet.dart';
 import 'package:bakery_mobile/src/features/orders/domain/models/order.dart';
 import 'package:bakery_mobile/src/shared/widgets/app_text_input_widget.dart';
 
@@ -11,8 +13,9 @@ const _deliveryMethodLabels = <DeliveryMethod, String>{
   DeliveryMethod.delivery: 'Giao tận nơi',
 };
 
-/// Checkout contact details: name, phone, delivery method and — for
-/// delivery — the saved-address picker and the address field.
+/// Checkout contact details: name, phone, delivery method, then either the
+/// shop's pick-up details or the delivery address — the chosen saved address
+/// with a sheet to change it, and the address field.
 class CheckoutCustomerCard extends StatelessWidget {
   const CheckoutCustomerCard({
     super.key,
@@ -27,6 +30,7 @@ class CheckoutCustomerCard extends StatelessWidget {
     required this.savedAddresses,
     required this.selectedAddressId,
     required this.onSelectAddress,
+    required this.onEnterAddressManually,
   });
 
   final TextEditingController nameController;
@@ -40,6 +44,7 @@ class CheckoutCustomerCard extends StatelessWidget {
   final List<Address> savedAddresses;
   final String? selectedAddressId;
   final ValueChanged<Address> onSelectAddress;
+  final VoidCallback onEnterAddressManually;
 
   @override
   Widget build(BuildContext context) {
@@ -98,36 +103,23 @@ class CheckoutCustomerCard extends StatelessWidget {
               ],
             ),
             const Gap(AppSpacing.md),
+            if (!isDelivery) const CheckoutPickupInfo(),
             if (isDelivery && isSignedIn && savedAddresses.isNotEmpty) ...[
-              Text(
-                'Địa chỉ đã lưu',
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+              _SavedAddressSummary(
+                selected: savedAddresses
+                    .where((address) => address.id == selectedAddressId)
+                    .firstOrNull,
+                onChange: isCreatingOrder
+                    ? null
+                    : () => showCheckoutSavedAddressSheet(
+                        context,
+                        addresses: savedAddresses,
+                        selectedAddressId: selectedAddressId,
+                        onSelect: onSelectAddress,
+                        onEnterManually: onEnterAddressManually,
+                      ),
               ),
-              ...savedAddresses.map(
-                (address) => RadioListTile<String>(
-                  value: address.id,
-                  groupValue: selectedAddressId,
-                  onChanged: isCreatingOrder
-                      ? null
-                      : (_) => onSelectAddress(address),
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(
-                    address.fullName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text(
-                    '${address.phone}\n${address.addressLine}',
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-              const Gap(AppSpacing.sm),
+              const Gap(AppSpacing.md),
             ],
             if (isDelivery)
               AppTextInputWidget(
@@ -142,6 +134,59 @@ class CheckoutCustomerCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The saved address the order goes to, or — when the customer is typing
+/// one — a way back to the saved ones.
+class _SavedAddressSummary extends StatelessWidget {
+  const _SavedAddressSummary({required this.selected, required this.onChange});
+
+  final Address? selected;
+  final VoidCallback? onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final address = selected;
+    final textTheme = Theme.of(context).textTheme;
+    if (address == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: onChange,
+          icon: const Icon(Icons.bookmark_border),
+          label: const Text('Chọn từ địa chỉ đã lưu'),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Địa chỉ đã lưu',
+          style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    address.fullName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyLarge,
+                  ),
+                  Text(address.phone, style: textTheme.bodyMedium),
+                ],
+              ),
+            ),
+            TextButton(onPressed: onChange, child: const Text('Đổi')),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -61,10 +61,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('bakery_onboarding_seen'), isTrue);
     expect(find.text('Email'), findsOneWidget);
-    expect(
-      find.text('Chào mừng bạn quay lại với những bánh tươi mỗi ngày.'),
-      findsOneWidget,
-    );
+    expect(find.text('Đăng nhập để đặt bánh tươi mỗi ngày.'), findsOneWidget);
   });
 
   testWidgets('start button marks onboarding seen and opens auth flow', (
