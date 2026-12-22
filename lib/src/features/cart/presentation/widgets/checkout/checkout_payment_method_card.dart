@@ -4,9 +4,10 @@ import 'package:gap/gap.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 import 'package:bakery_mobile/src/features/orders/domain/models/order.dart';
 
-const _paymentMethods = <String>['COD', 'BANK_TRANSFER', 'MOMO', 'VNPAY'];
+// No BANK_TRANSFER: the shop stopped taking bank transfers and bakery-web
+// refuses new ones. Older orders paid that way still show it in their details.
+const _paymentMethods = <String>['COD', 'MOMO', 'VNPAY'];
 const _paymentMethodLabels = <String, String>{
-  'BANK_TRANSFER': 'Chuyển khoản',
   'MOMO': 'Ví MoMo',
   'VNPAY': 'VNPAY (QR/ATM/Visa)',
 };
