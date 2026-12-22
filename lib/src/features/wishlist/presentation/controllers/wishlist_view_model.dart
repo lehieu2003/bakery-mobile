@@ -43,18 +43,35 @@ class WishlistViewModel extends Notifier<WishlistState> {
   @override
   WishlistState build() => const WishlistState();
 
+  /// Products toggled since the newest [load] started. That load's answer
+  /// may have been read before the toggle reached the server, so for these
+  /// products the list on screen wins over it.
+  Set<String>? _toggledDuringLoad;
+
   Future<void> load() async {
+    final toggled = <String>{};
+    _toggledDuringLoad = toggled;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final items = await ref.read(wishlistRepositoryProvider).getWishlist();
-      state = state.copyWith(isLoading: false, items: items);
+      final keepOnScreen = {...toggled, ...state.pendingProductIds};
+      state = state.copyWith(
+        isLoading: false,
+        items: [
+          ...state.items.where((i) => keepOnScreen.contains(i.productId)),
+          ...items.where((i) => !keepOnScreen.contains(i.productId)),
+        ],
+      );
     } catch (error) {
       state = state.copyWith(isLoading: false, error: userErrorMessage(error));
+    } finally {
+      if (identical(_toggledDuringLoad, toggled)) _toggledDuringLoad = null;
     }
   }
 
   Future<void> toggle(Product product) async {
     if (state.isPending(product.id)) return;
+    _toggledDuringLoad?.add(product.id);
 
     final pending = <String>{...state.pendingProductIds, product.id};
     state = state.copyWith(pendingProductIds: pending);

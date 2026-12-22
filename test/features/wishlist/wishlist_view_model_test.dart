@@ -189,6 +189,104 @@ void main() {
       expect(state.error, isNotNull);
     });
 
+    test(
+      'a list that was loading during a remove does not bring it back',
+      () async {
+        api.stubFixture('GET', _path, _success);
+        api.stubFixture('DELETE', _path, _removed);
+        final container = makeContainer(api);
+        final vm = container.read(wishlistViewModelProvider.notifier);
+        await vm.load();
+        final product = container
+            .read(wishlistViewModelProvider)
+            .items
+            .first
+            .product!;
+        // The list is fetched again (e.g. on app start) and answers late,
+        // still holding the product the user is about to remove.
+        final gate = api.hold('GET', _path);
+        final reloading = vm.load();
+
+        await vm.toggle(product);
+        gate.complete();
+        await reloading;
+
+        final state = container.read(wishlistViewModelProvider);
+        expect(state.isFavorite(product.id), isFalse);
+        expect(state.items, hasLength(_fixtureItems().length - 1));
+      },
+    );
+
+    test('a list that was loading during an add keeps the new item', () async {
+      api.stubFixture('GET', _path, _empty);
+      api.stubFixture('POST', _path, _added);
+      final container = makeContainer(api);
+      final vm = container.read(wishlistViewModelProvider.notifier);
+      final gate = api.hold('GET', _path);
+      final loading = vm.load();
+      final product = _addedProduct();
+
+      await vm.toggle(product);
+      gate.complete();
+      await loading;
+
+      expect(
+        container.read(wishlistViewModelProvider).isFavorite(product.id),
+        isTrue,
+      );
+    });
+
+    test(
+      'a list that answers while a remove is pending keeps it removed',
+      () async {
+        api.stubFixture('GET', _path, _success);
+        api.stubFixture('DELETE', _path, _removed);
+        final container = makeContainer(api);
+        final vm = container.read(wishlistViewModelProvider.notifier);
+        await vm.load();
+        final product = container
+            .read(wishlistViewModelProvider)
+            .items
+            .first
+            .product!;
+        final deleteGate = api.hold('DELETE', _path);
+
+        final toggling = vm.toggle(product);
+        await vm.load();
+        var state = container.read(wishlistViewModelProvider);
+        expect(state.isFavorite(product.id), isFalse);
+        expect(state.isPending(product.id), isTrue);
+        deleteGate.complete();
+        await toggling;
+
+        state = container.read(wishlistViewModelProvider);
+        expect(state.isFavorite(product.id), isFalse);
+        expect(state.isPending(product.id), isFalse);
+      },
+    );
+
+    test('a later load shows the server list as it is', () async {
+      api.stubFixture('GET', _path, _success);
+      api.stubFixture('DELETE', _path, _removed);
+      final container = makeContainer(api);
+      final vm = container.read(wishlistViewModelProvider.notifier);
+      await vm.load();
+      final product = container
+          .read(wishlistViewModelProvider)
+          .items
+          .first
+          .product!;
+      await vm.toggle(product);
+
+      // A load started after the remove finished trusts the server again.
+      await vm.load();
+
+      expect(
+        container.read(wishlistViewModelProvider).isFavorite(product.id),
+        isTrue,
+      );
+    });
+
     test('a second tap while pending is ignored', () async {
       api.stubFixture('GET', _path, _empty);
       api.stubFixture('POST', _path, _added);
