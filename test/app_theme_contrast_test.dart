@@ -39,4 +39,13 @@ void main() {
   test('the primary auth button uses the brand pink', () {
     expect(AppTheme.buttonPrimaryAuth, AppTheme.primaryPink);
   });
+
+  test('Material buttons use the brand pink, not a seed-derived tone', () {
+    final scheme = AppTheme.light().colorScheme;
+
+    // Filled buttons paint `primary`; the bottom bar, cart button and
+    // add-to-cart buttons paint AppTheme.primaryPink directly.
+    expect(scheme.primary, AppTheme.primaryPink);
+    expect(scheme.onPrimary, Colors.white);
+  });
 }
