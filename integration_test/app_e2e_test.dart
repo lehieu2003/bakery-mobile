@@ -238,7 +238,7 @@ void main() {
     tester,
   ) async {
     await _launch(tester);
-    await _waitFor(tester, find.text('Danh Mục Sản Phẩm'));
+    await _waitFor(tester, find.text('Danh mục sản phẩm'));
     await _waitFor(tester, find.textContaining('₫'));
   }, timeout: _timeout);
 
@@ -281,7 +281,14 @@ void main() {
 
     await _back(tester); // PDP → search
     await _tap(tester, find.byIcon(Icons.home_outlined));
-    await _tap(tester, find.byIcon(Icons.favorite_border_rounded));
+    // The tab's heart is the same glyph as the product cards' hearts: find
+    // the tab by its name.
+    await _tap(
+      tester,
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Yêu thích',
+      ),
+    );
     await _waitFor(tester, find.byType(WishlistScreen));
     await _waitFor(
       tester,
@@ -290,7 +297,9 @@ void main() {
         matching: find.text(_productQuery),
       ),
     );
-    await _back(tester);
+    // The wishlist is a tab, not a pushed screen: back here would leave the
+    // app. Go home through the tab bar instead.
+    await _tap(tester, find.byIcon(Icons.home_outlined));
 
     // Restore the original state.
     await _openProduct(tester);
@@ -331,7 +340,7 @@ void main() {
     await _tap(tester, find.text('Tiến hành thanh toán'));
     await _waitFor(tester, find.byType(CheckoutScreen));
     await _scrollTo(tester, find.text('VNPAY (QR/ATM/Visa)'));
-    expect(find.text('Tiền mặt (COD)'), findsOneWidget);
+    expect(find.text('Tiền mặt tại tiệm'), findsOneWidget);
     await _scrollTo(tester, find.text('Đặt hàng'));
 
     if (_write) {
@@ -369,6 +378,13 @@ void main() {
     if (orderTile.evaluate().isEmpty) {
       throw TestFailure('No #BK order tile appeared on the profile screen');
     }
+    // The bottom bar floats over the list: a tile that stopped behind it
+    // would hand the tap to a tab. Centre the tile first.
+    await Scrollable.ensureVisible(
+      tester.element(orderTile.first),
+      alignment: 0.5,
+    );
+    await _settle(tester, 300);
     await tester.tap(orderTile.first);
     await _waitFor(tester, find.byType(OrderDetailScreen));
     await _waitFor(tester, find.text('Tổng cộng'));

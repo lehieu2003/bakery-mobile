@@ -206,10 +206,15 @@ class AppTheme {
 
   static ThemeData light() {
     const seed = primaryPink;
+    // fromSeed derives `primary` as a tone of the seed (a muted plum), not
+    // the seed itself; pin it so Material buttons match the bottom bar and
+    // the other widgets that paint primaryPink directly.
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: Brightness.light,
       surface: surfaceCream,
+      primary: primaryPink,
+      onPrimary: Colors.white,
     );
 
     return ThemeData(

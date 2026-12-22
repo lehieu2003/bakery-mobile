@@ -104,4 +104,33 @@ void main() {
     expect(state.bestSellers, isNotEmpty);
     expect(api.callsTo('GET', bestSellersPath), hasLength(2));
   });
+
+  test('a best seller is not repeated under the picks for you', () async {
+    stubHome(api);
+    final bestSeller = (fixtureData(bestSellersSuccess) as Map)['products'][0];
+    final picks = fixtureData(personalizedSuccess) as Map<String, dynamic>;
+    api.stub(
+      'GET',
+      personalizedPath,
+      (_) => {
+        ...picks,
+        'products': [bestSeller, ...picks['products'] as List],
+      },
+    );
+    final container = makeContainer(api);
+
+    await container.read(homeViewModelProvider.notifier).loadInitial();
+
+    final state = container.read(homeViewModelProvider);
+    final bestSellerIds = state.bestSellers.map((p) => p.id).toSet();
+    expect(state.bestSellers, isNotEmpty);
+    expect(
+      state.personalizedProducts.map((p) => p.id),
+      idsOf(personalizedSuccess, 'products'),
+    );
+    expect(
+      state.personalizedProducts.where((p) => bestSellerIds.contains(p.id)),
+      isEmpty,
+    );
+  });
 }

@@ -100,6 +100,11 @@ class SearchState {
 class SearchViewModel extends Notifier<SearchState> {
   static const _pageSize = 16;
 
+  /// Bumped by every [search]. An answer that comes back after a newer
+  /// search started is dropped, so a slow earlier request (e.g. the
+  /// unfiltered list) cannot replace the results of the latest query.
+  int _searchGeneration = 0;
+
   @override
   SearchState build() => const SearchState();
 
@@ -116,6 +121,7 @@ class SearchViewModel extends Notifier<SearchState> {
 
   Future<void> search(String raw) async {
     final query = raw.trim();
+    final generation = ++_searchGeneration;
     state = state.copyWith(isLoading: true, clearError: true, query: query);
     try {
       final result = await ref
@@ -129,6 +135,7 @@ class SearchViewModel extends Notifier<SearchState> {
             page: 1,
             limit: _pageSize,
           );
+      if (generation != _searchGeneration) return;
       state = state.copyWith(
         isLoading: false,
         page: 1,
@@ -136,6 +143,7 @@ class SearchViewModel extends Notifier<SearchState> {
         total: result.total,
       );
     } catch (error) {
+      if (generation != _searchGeneration) return;
       state = state.copyWith(
         isLoading: false,
         error: userErrorMessage(error),
@@ -150,6 +158,7 @@ class SearchViewModel extends Notifier<SearchState> {
       return;
     }
 
+    final generation = _searchGeneration;
     state = state.copyWith(isLoadingMore: true);
     try {
       final nextPage = state.page + 1;
@@ -164,6 +173,10 @@ class SearchViewModel extends Notifier<SearchState> {
             page: nextPage,
             limit: _pageSize,
           );
+      if (generation != _searchGeneration) {
+        state = state.copyWith(isLoadingMore: false);
+        return;
+      }
       state = state.copyWith(
         isLoadingMore: false,
         page: nextPage,
@@ -171,6 +184,10 @@ class SearchViewModel extends Notifier<SearchState> {
         products: [...state.products, ...result.products],
       );
     } catch (error) {
+      if (generation != _searchGeneration) {
+        state = state.copyWith(isLoadingMore: false);
+        return;
+      }
       state = state.copyWith(
         isLoadingMore: false,
         error: userErrorMessage(error),

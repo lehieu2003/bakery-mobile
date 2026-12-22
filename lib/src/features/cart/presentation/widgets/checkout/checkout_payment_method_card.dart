@@ -2,13 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
+import 'package:bakery_mobile/src/features/orders/domain/models/order.dart';
 
 const _paymentMethods = <String>['COD', 'BANK_TRANSFER', 'MOMO', 'VNPAY'];
 const _paymentMethodLabels = <String, String>{
-  'COD': 'Tiền mặt (COD)',
   'BANK_TRANSFER': 'Chuyển khoản',
   'MOMO': 'Ví MoMo',
   'VNPAY': 'VNPAY (QR/ATM/Visa)',
+};
+
+/// Cash is paid at the counter for pick-up and to the courier for delivery,
+/// so its label follows the delivery method.
+String _cashLabel(DeliveryMethod method) => switch (method) {
+  DeliveryMethod.pickup => 'Tiền mặt tại tiệm',
+  DeliveryMethod.delivery => 'Tiền mặt khi nhận hàng (COD)',
 };
 
 /// Checkout payment method chips.
@@ -16,11 +23,13 @@ class CheckoutPaymentMethodCard extends StatelessWidget {
   const CheckoutPaymentMethodCard({
     super.key,
     required this.paymentMethod,
+    required this.deliveryMethod,
     required this.isCreatingOrder,
     required this.onChanged,
   });
 
   final String paymentMethod;
+  final DeliveryMethod deliveryMethod;
   final bool isCreatingOrder;
   final ValueChanged<String> onChanged;
 
@@ -45,7 +54,11 @@ class CheckoutPaymentMethodCard extends StatelessWidget {
               children: _paymentMethods
                   .map(
                     (method) => ChoiceChip(
-                      label: Text(_paymentMethodLabels[method] ?? method),
+                      label: Text(
+                        method == 'COD'
+                            ? _cashLabel(deliveryMethod)
+                            : _paymentMethodLabels[method] ?? method,
+                      ),
                       selected: paymentMethod == method,
                       onSelected: isCreatingOrder
                           ? null

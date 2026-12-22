@@ -55,7 +55,7 @@ class ProductReviewsSection extends ConsumerWidget {
           children: [
             _StarDisplay(rating: average == null ? 0 : average.round()),
             const Gap(AppSpacing.sm),
-            Flexible(
+            Expanded(
               child: Text(
                 hasReviews && average != null
                     ? '${average.toStringAsFixed(1)} ($reviewCount đánh giá)'
@@ -68,7 +68,6 @@ class ProductReviewsSection extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const Spacer(),
             TextButton.icon(
               onPressed: () =>
                   _onWriteReviewPressed(context, ref, isAuthenticated),

@@ -12,6 +12,7 @@ import 'package:bakery_mobile/src/features/cart/domain/models/cart_item.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:bakery_mobile/src/features/orders/domain/models/order.dart';
 import 'package:bakery_mobile/src/features/orders/presentation/screens/order_detail_screen.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/shell_clearance.dart';
 import 'package:bakery_mobile/src/features/pages/presentation/screens/pages_screen.dart';
 import 'package:bakery_mobile/src/features/profile/presentation/delete_account_keys.dart';
 import 'package:bakery_mobile/src/features/profile/presentation/screens/delete_account_screen.dart';
@@ -75,7 +76,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+          shellBottomClearance(context),
+        ),
         children: [
           ProfileHeaderCard(
             name: user.name,

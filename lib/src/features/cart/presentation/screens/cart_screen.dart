@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 
+import 'package:bakery_mobile/src/features/navigation/presentation/controllers/main_tab_controller.dart';
+import 'package:bakery_mobile/src/features/membership/presentation/member_discount_label.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/core/utils/image_url.dart';
@@ -102,7 +104,13 @@ class CartScreen extends ConsumerWidget {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      '${membership.benefits?.currentTier.label ?? 'Thành viên'} tiết kiệm',
+                                      memberDiscountLabel(
+                                        tierLabel: membership
+                                            .benefits
+                                            ?.currentTier
+                                            .label,
+                                        percent: discountPercent,
+                                      ),
                                       style: Theme.of(
                                         context,
                                       ).textTheme.bodyMedium,
@@ -230,6 +238,7 @@ class _CartTile extends ConsumerWidget {
                       children: [
                         _QtyButton(
                           icon: Icons.remove,
+                          tooltip: 'Giảm số lượng',
                           onTap: () => cart.decrease(item),
                         ),
                         Padding(
@@ -243,6 +252,7 @@ class _CartTile extends ConsumerWidget {
                         ),
                         _QtyButton(
                           icon: Icons.add,
+                          tooltip: 'Tăng số lượng',
                           onTap: () => cart.increase(item),
                         ),
                         const Spacer(),
@@ -264,36 +274,48 @@ class _CartTile extends ConsumerWidget {
   }
 }
 
+const double _qtyCircleSize = 32;
+
+/// A small round −/+ button; its touch target is the full 48dp.
 class _QtyButton extends StatelessWidget {
-  const _QtyButton({required this.icon, required this.onTap});
+  const _QtyButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
 
   final IconData icon;
+  final String tooltip;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
-      child: Container(
-        width: 30,
-        height: 30,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        ),
-        alignment: Alignment.center,
-        child: Icon(icon, size: 16),
+    return IconButton.filledTonal(
+      onPressed: onTap,
+      tooltip: tooltip,
+      icon: Icon(icon, size: 16),
+      style: IconButton.styleFrom(
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        minimumSize: const Size.square(_qtyCircleSize),
+        fixedSize: const Size.square(_qtyCircleSize),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.padded,
       ),
     );
   }
 }
 
-class _EmptyCartView extends StatelessWidget {
+class _EmptyCartView extends ConsumerWidget {
   const _EmptyCartView();
 
+  /// The cart sits above the shell: close it onto the product list.
+  void _browseProducts(BuildContext context, WidgetRef ref) {
+    ref.read(mainTabProvider.notifier).select(MainTab.search);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x3l),
@@ -326,6 +348,11 @@ class _EmptyCartView extends StatelessWidget {
               'Chọn bánh và món tráng miệng yêu thích để bắt đầu đơn hàng.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const Gap(AppSpacing.xl),
+            FilledButton(
+              onPressed: () => _browseProducts(context, ref),
+              child: const Text('Xem bánh'),
             ),
           ],
         ),
