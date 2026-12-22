@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
+import 'package:bakery_mobile/src/core/di/data_providers.dart';
+import 'package:bakery_mobile/src/features/notifications/domain/models/app_notification.dart';
+import 'package:bakery_mobile/src/features/notifications/presentation/notification_link.dart';
+import 'package:bakery_mobile/src/features/notifications/presentation/open_notification_link.dart';
 import 'package:bakery_mobile/src/shared/widgets/skeleton_notification_tile_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/loading_widget.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
@@ -44,6 +50,25 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (_scrollController.position.pixels >= threshold) {
       ref.read(notificationsViewModelProvider.notifier).loadMore();
     }
+  }
+
+  NotificationLink? _linkOf(AppNotification notification) =>
+      parseNotificationLink(
+        notification.linkUrl,
+        apiBaseUrl: ref.read(appConfigProvider).baseUrl,
+      );
+
+  /// A tap reads the notification and opens what it links to, if anything.
+  Future<void> _open(AppNotification notification) async {
+    if (!notification.isRead) {
+      unawaited(
+        ref
+            .read(notificationsViewModelProvider.notifier)
+            .markOneAsRead(notification.id),
+      );
+    }
+    final link = _linkOf(notification);
+    if (link != null) await openNotificationLink(context, ref, link);
   }
 
   @override
@@ -113,8 +138,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 ),
                 title: Text(n.title),
                 subtitle: Text(n.content),
+                onTap: () => _open(n),
                 trailing: n.isRead
-                    ? null
+                    ? (_linkOf(n) == null
+                          ? null
+                          : const Icon(Icons.chevron_right_rounded))
                     : TextButton(
                         key: NotificationsKeys.markRead(n.id),
                         onPressed: () => ref
