@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 
+import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
+import 'package:bakery_mobile/src/core/utils/image_url.dart';
 import 'package:bakery_mobile/src/features/orders/domain/models/order.dart';
 import 'package:bakery_mobile/src/shared/utils/format_utils.dart';
+import 'package:bakery_mobile/src/shared/widgets/app_network_image_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/order_status_pill_widget.dart';
 
-/// Trailing characters of the order number shown in its round badge.
-const int _orderBadgeChars = 3;
+/// Side of the first product's photo at the start of the card.
+const double _thumbnailSize = 48;
 
 class ProfileOrderCard extends StatelessWidget {
   const ProfileOrderCard({
@@ -30,6 +33,9 @@ class ProfileOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final firstItemImage = order.orderItems.isNotEmpty
+        ? resolveImageUrl(order.orderItems.first.imageUrl)
+        : '';
     final firstItemName = order.orderItems.isNotEmpty
         ? order.orderItems.first.name
         : 'Chưa có món';
@@ -56,48 +62,36 @@ class ProfileOrderCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      order.orderNumber.length >= _orderBadgeChars
-                          ? order.orderNumber.substring(
-                              order.orderNumber.length - _orderBadgeChars,
-                            )
-                          : order.orderNumber,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11,
-                      ),
-                    ),
+                  AppNetworkImageWidget(
+                    url: firstItemImage,
+                    width: _thumbnailSize,
+                    height: _thumbnailSize,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
+                    emptyIcon: Icons.bakery_dining_outlined,
+                    errorIcon: Icons.bakery_dining_outlined,
+                    iconSize: 22,
+                    iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const Gap(AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '#${order.orderNumber}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            OrderStatusPillWidget(status: order.status),
-                          ],
+                        // The full number is what the customer reads out
+                        // when calling the shop, so the status pill gets its
+                        // own line instead of squeezing it.
+                        Text(
+                          '#${order.orderNumber}',
+                          // Wraps at very large text rather than losing digits.
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
+                        const Gap(AppSpacing.xs),
+                        OrderStatusPillWidget(status: order.status),
                         const Gap(AppSpacing.xs),
                         Text(
                           '$firstItemName$extraItems',

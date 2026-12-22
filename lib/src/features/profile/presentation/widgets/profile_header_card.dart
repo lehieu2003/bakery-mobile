@@ -35,8 +35,20 @@ class ProfileHeaderCard extends StatelessWidget {
   final bool isSaving;
   final VoidCallback onEdit;
 
+  /// One line on the way to the next tier. The server's message wins (it
+  /// also covers the highest tier); otherwise the distance is spelled out
+  /// here, and only while points are actually missing.
+  String? _tierProgress() {
+    final message = eligibilityMessage?.trim() ?? '';
+    if (message.isNotEmpty) return message;
+    final needed = pointsNeeded ?? 0;
+    if (nextTierLabel == null || needed <= 0) return null;
+    return 'Cần thêm $needed điểm để lên hạng $nextTierLabel';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tierProgress = _tierProgress();
     final displayName = (name?.trim().isNotEmpty ?? false)
         ? name!.trim()
         : 'Khách hàng';
@@ -122,7 +134,7 @@ class ProfileHeaderCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (discountPercent != null || eligibilityMessage != null) ...[
+            if (discountPercent != null || tierProgress != null) ...[
               const Gap(AppSpacing.md),
               Container(
                 width: double.infinity,
@@ -141,21 +153,11 @@ class ProfileHeaderCard extends StatelessWidget {
                         'Giảm giá thành viên ${discountPercent!.toStringAsFixed(0)}%',
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
-                    if (eligibilityMessage != null &&
-                        eligibilityMessage!.isNotEmpty) ...[
+                    if (tierProgress != null) ...[
                       const Gap(AppSpacing.xs),
                       Text(
-                        eligibilityMessage!,
+                        tierProgress,
                         style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                    if (nextTierLabel != null && pointsNeeded != null) ...[
-                      const Gap(AppSpacing.xs),
-                      Text(
-                        'Cần thêm $pointsNeeded điểm để đạt hạng $nextTierLabel',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
                       ),
                     ],
                   ],
