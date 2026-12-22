@@ -51,9 +51,11 @@ void main() {
     testWidgets('a failed load falls back to the error icon', (tester) async {
       // flutter_test answers every HTTP request with 400 → errorWidget. The
       // image cache downloads with real IO, which only completes outside
-      // the fake-async test zone.
-      await tester.runAsync(() async {
-        await tester.pumpWidget(
+      // the fake-async test zone, so wait in real time until it gives up
+      // (a busy machine running the whole suite can take well over 200 ms).
+      final errorIcon = find.byIcon(Icons.broken_image_outlined);
+      await tester.runAsync(
+        () => tester.pumpWidget(
           _host(
             const AppNetworkImageWidget(
               url: 'https://cdn.example.com/cake.jpg',
@@ -61,12 +63,17 @@ void main() {
               height: 52,
             ),
           ),
+        ),
+      );
+      for (var i = 0; i < 100 && errorIcon.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-      });
+        await tester.pump();
+      }
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.broken_image_outlined), findsOneWidget);
+      expect(errorIcon, findsOneWidget);
     });
 
     testWidgets('null icons give a plain box; placeholder replaces it', (
