@@ -25,9 +25,7 @@ import 'package:bakery_mobile/src/core/theme/app_durations.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 import 'package:bakery_mobile/src/shared/utils/motion.dart';
-
-/// Bottom space so the last content clears the floating navigation bar.
-const double _navBarClearance = 96;
+import 'package:bakery_mobile/src/features/navigation/presentation/shell_clearance.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -96,7 +94,7 @@ class _HomeViewState extends ConsumerState<_HomeView> {
         onRefresh: ref.read(homeViewModelProvider.notifier).loadInitial,
         child: ListView(
           key: HomeKeys.list,
-          padding: const EdgeInsets.only(bottom: _navBarClearance),
+          padding: EdgeInsets.only(bottom: shellBottomClearance(context)),
           children: [
             HomeHeader(
               unreadCount: notifications.unreadCount,

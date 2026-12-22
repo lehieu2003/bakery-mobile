@@ -87,6 +87,10 @@ void main() {
   });
 
   testWidgets('scrolling to the end loads the next page', (tester) async {
+    // A short screen, so the first page overflows it and has to be scrolled.
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
     stubSearch(api);
     api.stub('GET', productsPath, pagedProducts);
 

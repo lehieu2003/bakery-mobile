@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 
+import 'package:bakery_mobile/src/features/navigation/presentation/shell_clearance.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/shared/widgets/app_text_input_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/skeleton_tile_widget.dart';
@@ -87,7 +88,7 @@ class _SearchViewState extends ConsumerState<_SearchView> {
     final keyboardVisible = keyboardInset > 0;
     final bottomInset = keyboardVisible
         ? keyboardInset + 16
-        : MediaQuery.paddingOf(context).bottom + 110;
+        : shellBottomClearance(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Tìm sản phẩm')),
