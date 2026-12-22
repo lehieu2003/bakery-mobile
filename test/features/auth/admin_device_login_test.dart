@@ -70,14 +70,12 @@ void main() {
         'x-client-platform': 'mobile',
         'x-device-id': 'device-1234567890ab',
       },
-    );
-    await http.runWithClient(
-      () => client.get('/api/public/banners'),
-      () => MockClient((request) async {
+      httpClient: MockClient((request) async {
         sent = request;
         return http.Response(jsonEncode({'success': true, 'data': []}), 200);
       }),
     );
+    await client.get('/api/public/banners');
     expect(sent.headers['x-client-platform'], 'mobile');
     expect(sent.headers['x-device-id'], 'device-1234567890ab');
   });
