@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
+import 'package:bakery_mobile/src/core/config/shop_info.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 import 'package:bakery_mobile/src/features/pages/presentation/widgets/page_templates/page_section_widgets.dart';
@@ -152,20 +153,19 @@ class StorePageBody extends StatelessWidget {
           PageMetaRow(
             icon: Icons.location_on_rounded,
             label: 'Địa chỉ',
-            value: '2QXG+RXV, ĐT624, TT. Chợ Chùa, Nghĩa Hành, Quảng Ngãi',
+            value: ShopInfo.address,
           ),
           Gap(AppSpacing.sm),
           PageMetaRow(
             icon: Icons.phone_rounded,
             label: 'Điện thoại',
-            // The shop hotline, same number as the web footer and policies.
-            value: '1900 779907',
+            value: ShopInfo.phone,
           ),
           Gap(AppSpacing.sm),
           PageMetaRow(
             icon: Icons.schedule_rounded,
             label: 'Giờ mở cửa',
-            value: '08:00 - 21:00 (Thứ Hai - Chủ Nhật)',
+            value: ShopInfo.openingHours,
           ),
         ],
       ),

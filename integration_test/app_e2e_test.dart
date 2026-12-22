@@ -331,7 +331,7 @@ void main() {
     await _tap(tester, find.text('Tiến hành thanh toán'));
     await _waitFor(tester, find.byType(CheckoutScreen));
     await _scrollTo(tester, find.text('VNPAY (QR/ATM/Visa)'));
-    expect(find.text('Tiền mặt (COD)'), findsOneWidget);
+    expect(find.text('Tiền mặt tại tiệm'), findsOneWidget);
     await _scrollTo(tester, find.text('Đặt hàng'));
 
     if (_write) {

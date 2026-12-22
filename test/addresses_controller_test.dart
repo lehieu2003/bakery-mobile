@@ -368,20 +368,31 @@ void main() {
       await tester.tap(find.text('Giao tận nơi'));
       await tester.pumpAndSettle();
 
-      // Both saved addresses appear in the radio list; the default is
-      // pre-selected ("Nguyễn Văn A" first). Match Text widgets only —
-      // the auto-selected address also fills the name/phone fields, so
-      // find.text would hit the EditableText too.
-      Finder radioTitle(String name) => find.byWidgetPredicate(
+      // Only the pre-selected default is shown inline; the rest wait behind
+      // "Đổi". Match Text widgets only — the auto-selected address also
+      // fills the name/phone fields, so find.text would hit the EditableText
+      // too.
+      Finder title(String name) => find.byWidgetPredicate(
         (widget) => widget is Text && widget.data == name,
       );
       expect(find.text('Địa chỉ đã lưu'), findsOneWidget);
-      expect(radioTitle('Nguyễn Văn A'), findsOneWidget);
-      expect(radioTitle('Trần Thị B'), findsOneWidget);
+      expect(title('Nguyễn Văn A'), findsOneWidget);
+      expect(title('Trần Thị B'), findsNothing);
 
-      // Pick the second (non-default) saved address.
-      await tester.tap(radioTitle('Trần Thị B'));
-      await tester.pump();
+      // Pick the second (non-default) saved address from the sheet.
+      await tester.tap(find.text('Đổi'));
+      await tester.pumpAndSettle();
+      final sheet = find.byType(BottomSheet);
+      expect(
+        find.descendant(of: sheet, matching: title('Nguyễn Văn A')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.descendant(of: sheet, matching: title('Trần Thị B')),
+      );
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(title('Trần Thị B'), findsOneWidget);
 
       expect(
         tester
@@ -409,6 +420,85 @@ void main() {
         orderRepository.capturedAddress,
         '9 Lê Lợi, Phường Bến Thành, Quận 1, TP. Hồ Chí Minh',
       );
+    });
+
+    testWidgets('identical saved addresses are offered once', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      addressDatasource = _FakeAddressApiService();
+      for (var i = 0; i < 3; i++) {
+        await addressDatasource.createAddress(
+          fullName: 'Nguyễn Văn A',
+          phone: '0901234567',
+          street: '12 Nguyễn Trãi',
+          ward: 'Phường Bến Nghé',
+          district: 'Quận 1',
+          province: 'TP. Hồ Chí Minh',
+        );
+      }
+      await addressDatasource.createAddress(
+        fullName: 'Trần Thị B',
+        phone: '0987654321',
+        street: '9 Lê Lợi',
+        ward: 'Phường Bến Thành',
+        district: 'Quận 1',
+        province: 'TP. Hồ Chí Minh',
+      );
+
+      await tester.pumpWidget(buildHost());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Giao tận nơi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Đổi'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(BottomSheet);
+      Finder inSheet(String text) => find.descendant(
+        of: sheet,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Text && widget.data == text,
+        ),
+      );
+      expect(inSheet('Nguyễn Văn A'), findsOneWidget);
+      expect(inSheet('Trần Thị B'), findsOneWidget);
+      expect(inSheet('Nhập địa chỉ khác'), findsOneWidget);
+    });
+
+    testWidgets('"Nhập địa chỉ khác" empties the address for typing', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      addressDatasource = _FakeAddressApiService();
+      await addressDatasource.createAddress(
+        fullName: 'Nguyễn Văn A',
+        phone: '0901234567',
+        street: '12 Nguyễn Trãi',
+        ward: 'Phường Bến Nghé',
+        district: 'Quận 1',
+        province: 'TP. Hồ Chí Minh',
+      );
+
+      await tester.pumpWidget(buildHost());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Giao tận nơi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Đổi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nhập địa chỉ khác'));
+      await tester.pumpAndSettle();
+
+      final field = find.widgetWithText(TextFormField, 'Địa chỉ giao hàng');
+      expect(tester.widget<TextFormField>(field).controller!.text, isEmpty);
+      expect(find.text('Chọn từ địa chỉ đã lưu'), findsOneWidget);
+
+      await tester.enterText(field, 'Số 7 đường Thủ Khoa Huân');
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Đặt hàng'));
+      await tester.pumpAndSettle();
+
+      expect(orderRepository.capturedAddressId, isNull);
+      expect(orderRepository.capturedAddress, 'Số 7 đường Thủ Khoa Huân');
     });
 
     testWidgets('manual entry sends no addressId', (tester) async {

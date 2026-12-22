@@ -1,3 +1,4 @@
+import 'package:bakery_mobile/src/core/config/shop_info.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/network/api_client.dart';
@@ -164,6 +165,16 @@ void main() {
     await tester.pump();
   }
 
+  /// The payment chips sit below the customer card; the list builds lazily.
+  Future<void> scrollToPayment(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.text('VNPAY (QR/ATM/Visa)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+
   Future<void> placeOrder(WidgetTester tester) async {
     // A focused field keeps scrolling itself back into view, which would
     // unbuild the button again.
@@ -183,8 +194,9 @@ void main() {
     tester,
   ) async {
     final repository = await pumpCheckout(tester);
+    await scrollToPayment(tester);
 
-    expect(find.text('Tiền mặt (COD)'), findsOneWidget);
+    expect(find.text('Tiền mặt tại tiệm'), findsOneWidget);
     expect(find.text('Chuyển khoản'), findsOneWidget);
     expect(find.text('Ví MoMo'), findsOneWidget);
     expect(find.text('VNPAY (QR/ATM/Visa)'), findsOneWidget);
@@ -194,6 +206,7 @@ void main() {
     await fillCustomer(tester);
 
     // Scroll to the chip first: its position depends on spacing above it.
+    await scrollToPayment(tester);
     await tester.ensureVisible(find.text('VNPAY (QR/ATM/Visa)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('VNPAY (QR/ATM/Visa)'));
@@ -240,8 +253,9 @@ void main() {
     );
     expect(find.text('Phí giao hàng'), findsOneWidget);
     expect(find.text(formatVnd(30000)), findsOneWidget);
-    // The displayed total is the fee-inclusive preview total.
-    expect(find.text(formatVnd(80000)), findsOneWidget);
+    // The displayed totals (summary and bottom bar) are the fee-inclusive
+    // preview total.
+    expect(find.text(formatVnd(80000)), findsNWidgets(2));
 
     await fillCustomer(tester);
     await placeOrder(tester);
@@ -272,6 +286,7 @@ void main() {
       repository.paymentError = 'MoMo payment is not configured';
 
       await fillCustomer(tester);
+      await scrollToPayment(tester);
       await tester.ensureVisible(find.text('Ví MoMo'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ví MoMo'));
@@ -444,5 +459,63 @@ void main() {
     expect(find.text('Giỏ hàng'), findsNothing);
     expect(find.text('Trang chủ'), findsOneWidget);
     expect(shell.read(), MainTab.home);
+  });
+
+  testWidgets('pick-up says where and when to collect the order', (
+    tester,
+  ) async {
+    await pumpCheckout(tester);
+
+    expect(find.text(ShopInfo.address), findsOneWidget);
+    expect(find.text(ShopInfo.openingHours), findsOneWidget);
+    expect(find.text(ShopInfo.phone), findsOneWidget);
+
+    await tester.tap(find.text('Giao tận nơi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(ShopInfo.address), findsNothing);
+  });
+
+  testWidgets('cash is named after how the order is received', (tester) async {
+    await pumpCheckout(tester);
+    // Tap delivery first: the chips scroll away below.
+    await scrollToPayment(tester);
+    expect(find.text('Tiền mặt tại tiệm'), findsOneWidget);
+    expect(find.text('Tiền mặt khi nhận hàng (COD)'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('Giao tận nơi'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Giao tận nơi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Giao tận nơi'));
+    await tester.pumpAndSettle();
+    await scrollToPayment(tester);
+
+    expect(find.text('Tiền mặt tại tiệm'), findsNothing);
+    expect(find.text('Tiền mặt khi nhận hàng (COD)'), findsOneWidget);
+  });
+
+  testWidgets('the total and the order button stay on screen while scrolling', (
+    tester,
+  ) async {
+    await pumpCheckout(tester);
+
+    final bar = find.byKey(const Key('checkout-bottom-bar'));
+    expect(bar, findsOneWidget);
+    expect(
+      find.descendant(of: bar, matching: find.text('Đặt hàng')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: bar, matching: find.text(formatVnd(50000))),
+      findsOneWidget,
+    );
+    expect(
+      find.ancestor(of: bar, matching: find.byType(Scrollable)),
+      findsNothing,
+    );
   });
 }
