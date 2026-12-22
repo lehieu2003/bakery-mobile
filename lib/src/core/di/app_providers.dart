@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:bakery_mobile/src/features/admin/dashboard/presentation/controllers/dashboard_view_model.dart';
 import 'package:bakery_mobile/src/features/admin/orders/presentation/controllers/order_detail_view_model.dart';
@@ -30,6 +31,14 @@ final tabReselectProvider =
     NotifierProvider.autoDispose<TabReselectController, TabReselect?>(
       TabReselectController.new,
     );
+
+/// Opens a web link outside the app (the phone's browser); `false` when no
+/// app can open it. Tests replace it to see what would open.
+typedef ExternalUrlOpener = Future<bool> Function(Uri uri);
+final externalUrlOpenerProvider = Provider<ExternalUrlOpener>(
+  (ref) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+);
 final authViewModelProvider = NotifierProvider<AuthViewModel, AuthState>(
   AuthViewModel.new,
 );
