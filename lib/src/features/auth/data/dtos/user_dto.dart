@@ -33,6 +33,17 @@ class UserDto {
     );
   }
 
+  /// The shape [UserDto.fromJson] reads back.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'email': email,
+    'role': role,
+    'name': name,
+    'phone': phone,
+    'memberLevel': memberLevel,
+    'points': points,
+  };
+
   User toDomain() {
     return User(
       id: id,

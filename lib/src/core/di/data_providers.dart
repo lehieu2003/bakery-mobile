@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:lehieu_app_guard/lehieu_app_guard.dart'
     show AppGuard, AppVersion;
 import 'package:package_info_plus/package_info_plus.dart';
@@ -63,6 +64,15 @@ import 'package:bakery_mobile/src/features/notifications/application/services/pu
 import 'package:bakery_mobile/src/features/notifications/data/datasources/device_token_api_service.dart';
 
 final appConfigProvider = Provider<AppConfig>((ref) => const AppConfig());
+
+/// The one HTTP client of the app. Keeping it open lets requests to
+/// bakery-web reuse connections instead of repeating the TCP and TLS
+/// handshakes (about 0.1–0.4 s) on every call.
+final httpClientProvider = Provider<http.Client>((ref) {
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return client;
+});
 final tokenStorageProvider = Provider<TokenStorage>((ref) => TokenStorage());
 final onboardingStorageProvider = Provider<OnboardingStorage>(
   (ref) => OnboardingStorage(),
@@ -73,10 +83,15 @@ final onboardingStorageProvider = Provider<OnboardingStorage>(
 /// [apiClientProvider] would recurse into [SessionManager.validToken].
 final sessionManagerProvider = Provider<SessionManager>((ref) {
   final config = ref.watch(appConfigProvider);
+  final httpClient = ref.watch(httpClientProvider);
   return SessionManager(
     storage: ref.watch(tokenStorageProvider),
     refresh: (token) => AuthApiService(
-      ApiClient(baseUrl: config.baseUrl, tokenProvider: () async => token),
+      ApiClient(
+        baseUrl: config.baseUrl,
+        tokenProvider: () async => token,
+        httpClient: httpClient,
+      ),
     ).refreshSession(),
   );
 });
@@ -89,6 +104,7 @@ final appGuardProvider = FutureProvider<AppGuard>((ref) async {
   final api = AppConfigApiService(
     baseUrl: config.baseUrl,
     platform: defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
+    client: ref.watch(httpClientProvider),
   );
   return AppGuard(
     currentVersion: AppVersion.parse(info.version),
@@ -107,6 +123,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   return ApiClient(
     baseUrl: config.baseUrl,
     tokenProvider: ref.watch(sessionManagerProvider).validToken,
+    httpClient: ref.watch(httpClientProvider),
     // bakery-web keeps admin accounts to one trusted phone by this id.
     defaultHeaders: () async => {
       'x-client-platform': 'mobile',

@@ -1,30 +1,27 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/network/connectivity.dart';
-import 'package:bakery_mobile/src/core/theme/app_theme.dart';
-import 'package:bakery_mobile/src/shared/widgets/app_text_input_widget.dart';
 import 'package:bakery_mobile/src/features/addresses/domain/models/address.dart';
 import 'package:bakery_mobile/src/features/addresses/presentation/controllers/addresses_view_model.dart';
 import 'package:bakery_mobile/src/features/cart/domain/models/cart_item.dart';
+import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_customer_card.dart';
+import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_incentives_card.dart';
+import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_order_result_dialog.dart';
+import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_order_summary_card.dart';
+import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_payment_method_card.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/controllers/main_tab_controller.dart';
 import 'package:bakery_mobile/src/features/orders/domain/models/order.dart';
 import 'package:bakery_mobile/src/shared/utils/format_utils.dart';
-import 'package:bakery_mobile/src/shared/widgets/summary_row_widget.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 import 'package:bakery_mobile/src/shared/utils/error_message.dart';
 
 /// Mirrors the per-order limit in bakery-web app/api/incentives/preview.
 const int _maxIncentiveCodes = 5;
-
-/// Suggested incentive chips shown before the user types a code.
-const int _incentivesShown = 4;
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
@@ -34,22 +31,6 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 }
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
-  static const _paymentMethods = <String>[
-    'COD',
-    'BANK_TRANSFER',
-    'MOMO',
-    'VNPAY',
-  ];
-  static const _paymentMethodLabels = <String, String>{
-    'COD': 'Tiền mặt (COD)',
-    'BANK_TRANSFER': 'Chuyển khoản',
-    'MOMO': 'Ví MoMo',
-    'VNPAY': 'VNPAY (QR/ATM/Visa)',
-  };
-  static const _deliveryMethodLabels = <DeliveryMethod, String>{
-    DeliveryMethod.pickup: 'Nhận tại tiệm',
-    DeliveryMethod.delivery: 'Giao tận nơi',
-  };
   static final _vnPhoneRegex = RegExp(r'^(0|\+84)(3|5|7|8|9)\d{8}$');
   static const _nameDraftKey = 'checkout_draft_name';
   static const _phoneDraftKey = 'checkout_draft_phone';
@@ -233,109 +214,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Thông tin khách hàng',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Gap(AppSpacing.md),
-                    AppTextInputWidget(
-                      controller: _nameCtrl,
-                      textInputAction: TextInputAction.next,
-                      labelText: 'Họ tên',
-                      validator: (value) {
-                        if ((value ?? '').trim().isEmpty) {
-                          return 'Vui lòng nhập họ tên';
-                        }
-                        return null;
-                      },
-                    ),
-                    const Gap(AppSpacing.md),
-                    AppTextInputWidget(
-                      controller: _phoneCtrl,
-                      keyboardType: TextInputType.phone,
-                      textInputAction: TextInputAction.next,
-                      labelText: 'Số điện thoại',
-                      validator: _validatePhone,
-                    ),
-                    const Gap(AppSpacing.md),
-                    Text(
-                      'Hình thức nhận hàng',
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Gap(AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      children: [
-                        for (final method in DeliveryMethod.values)
-                          ChoiceChip(
-                            label: Text(_deliveryMethodLabels[method]!),
-                            selected: _deliveryMethod == method,
-                            onSelected: orders.isCreatingOrder
-                                ? null
-                                : (_) => _changeDeliveryMethod(method),
-                          ),
-                      ],
-                    ),
-                    const Gap(AppSpacing.md),
-                    if (isDelivery &&
-                        auth.user != null &&
-                        addresses.items.isNotEmpty) ...[
-                      Text(
-                        'Địa chỉ đã lưu',
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      ...addresses.items.map(
-                        (address) => RadioListTile<String>(
-                          value: address.id,
-                          groupValue: _selectedAddressId,
-                          onChanged: orders.isCreatingOrder
-                              ? null
-                              : (_) => _selectAddress(address),
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          title: Text(
-                            address.fullName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            '${address.phone}\n${address.addressLine}',
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                      const Gap(AppSpacing.sm),
-                    ],
-                    if (isDelivery)
-                      AppTextInputWidget(
-                        controller: _addressCtrl,
-                        minLines: 2,
-                        maxLines: 3,
-                        labelText: 'Địa chỉ giao hàng',
-                        validator: (value) => (value ?? '').trim().isEmpty
-                            ? 'Vui lòng nhập địa chỉ giao hàng'
-                            : null,
-                      ),
-                  ],
-                ),
-              ),
+            CheckoutCustomerCard(
+              nameController: _nameCtrl,
+              phoneController: _phoneCtrl,
+              addressController: _addressCtrl,
+              phoneValidator: _validatePhone,
+              deliveryMethod: _deliveryMethod,
+              isCreatingOrder: orders.isCreatingOrder,
+              onDeliveryMethodChanged: _changeDeliveryMethod,
+              isSignedIn: auth.user != null,
+              savedAddresses: addresses.items,
+              selectedAddressId: _selectedAddressId,
+              onSelectAddress: _selectAddress,
             ),
             const Gap(AppSpacing.md),
-            _IncentivesCard(
+            CheckoutIncentivesCard(
               controller: _incentiveCtrl,
               selectedCodes: _selectedIncentiveCodes,
               availableIncentives: _availableIncentives,
@@ -348,126 +241,22 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               onRemoveCode: _removeIncentive,
             ),
             const Gap(AppSpacing.md),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Phương thức thanh toán',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Gap(AppSpacing.md),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: _paymentMethods
-                          .map(
-                            (method) => ChoiceChip(
-                              label: Text(
-                                _paymentMethodLabels[method] ?? method,
-                              ),
-                              selected: _paymentMethod == method,
-                              onSelected: orders.isCreatingOrder
-                                  ? null
-                                  : (_) =>
-                                        setState(() => _paymentMethod = method),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ],
-                ),
-              ),
+            CheckoutPaymentMethodCard(
+              paymentMethod: _paymentMethod,
+              isCreatingOrder: orders.isCreatingOrder,
+              onChanged: (method) => setState(() => _paymentMethod = method),
             ),
             const Gap(AppSpacing.md),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Tóm tắt đơn hàng',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Gap(AppSpacing.sm),
-                    ...cart.items.map(
-                      (item) => Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${item.quantity} x ${item.name}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            Text(formatVnd(item.lineTotal)),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const Divider(height: 20),
-                    if (membershipDiscount > 0)
-                      SummaryRowWidget(
-                        variant: SummaryRowVariant.emphasis,
-                        label: 'Ưu đãi hội viên',
-                        value: '-${_formatMoney(membershipDiscount)}',
-                        valueColor: AppTheme.warmBrown,
-                      ),
-                    if (couponDiscount > 0)
-                      SummaryRowWidget(
-                        variant: SummaryRowVariant.emphasis,
-                        label: 'Mã giảm giá',
-                        value: '-${_formatMoney(couponDiscount)}',
-                        valueColor: AppTheme.warmBrown,
-                      ),
-                    if (isDelivery)
-                      SummaryRowWidget(
-                        label: 'Phí giao hàng',
-                        value: pricing == null
-                            ? '—'
-                            : pricing.deliveryFee > 0
-                            ? _formatMoney(pricing.deliveryFee)
-                            : 'Miễn phí',
-                      ),
-                    if (isDelivery &&
-                        pricing == null &&
-                        !_isLoadingIncentives &&
-                        !_isApplyingIncentive)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _loadIncentivesAndPricing,
-                          child: const Text(
-                            'Không tải được phí giao hàng · Thử lại',
-                          ),
-                        ),
-                      ),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Tổng cộng',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        Text(
-                          _formatMoney(total),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+            CheckoutOrderSummaryCard(
+              items: cart.items,
+              membershipDiscount: membershipDiscount,
+              couponDiscount: couponDiscount,
+              isDelivery: isDelivery,
+              pricing: pricing,
+              isLoadingIncentives: _isLoadingIncentives,
+              isApplyingIncentive: _isApplyingIncentive,
+              onRetryPricing: _loadIncentivesAndPricing,
+              total: total,
             ),
             const Gap(AppSpacing.lg),
             FilledButton(
@@ -563,104 +352,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  Future<void> _showOrderResultDialog(CreateOrderResult result) async {
-    final title = result.paymentUrl != null
-        ? 'Đã tạo đơn — cần thanh toán'
-        : 'Đặt hàng thành công';
-    // No status line: the create response carries none (a new order is
-    // always PENDING), and a payment-init failure never reaches this dialog.
-    final detailLines = <String>[
-      'Mã đơn: ${result.order.orderNumber}',
-      if (result.appliedIncentives.isNotEmpty)
-        'Tiết kiệm: ${result.appliedIncentives.map((item) => '${item.code} -${_formatMoney(item.discount)}').join(', ')}',
-    ];
-
-    await showDialog<void>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ...detailLines.map(
-                (line) => Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Text(line),
-                ),
-              ),
-              if (result.paymentUrl != null) ...[
-                const Gap(AppSpacing.sm),
-                const Text(
-                  'Liên kết thanh toán',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const Gap(AppSpacing.xs),
-                SelectableText(result.paymentUrl!),
-              ],
-            ],
-          ),
-          actions: [
-            if (result.paymentUrl != null)
-              TextButton(
-                onPressed: () async {
-                  await Clipboard.setData(
-                    ClipboardData(text: result.paymentUrl!),
-                  );
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Đã sao chép liên kết thanh toán'),
-                      ),
-                    );
-                  }
-                },
-                child: const Text('Sao chép liên kết'),
-              ),
-            if (result.paymentUrl != null)
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Để sau'),
-              ),
-            if (result.paymentUrl != null)
-              FilledButton.icon(
-                onPressed: () => _openPaymentUrl(context, result.paymentUrl!),
-                icon: const Icon(Icons.open_in_new_rounded),
-                label: const Text('Thanh toán ngay'),
-              )
-            else
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('OK'),
-              ),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<void> _openPaymentUrl(BuildContext context, String rawUrl) async {
-    final uri = Uri.tryParse(rawUrl);
-    if (uri == null || !uri.hasScheme) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Liên kết thanh toán không hợp lệ')),
-      );
-      return;
-    }
-
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!context.mounted) return;
-
-    if (opened) {
-      Navigator.of(context).pop();
-      return;
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Không mở được liên kết thanh toán')),
-    );
-  }
+  Future<void> _showOrderResultDialog(CreateOrderResult result) =>
+      showCheckoutOrderResultDialog(context, result);
 
   Future<void> _loadIncentivesAndPricing() async {
     if (!mounted) return;
@@ -790,158 +483,5 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   String _formatMoney(double value) {
     return formatVnd(value);
-  }
-}
-
-class _IncentivesCard extends StatelessWidget {
-  const _IncentivesCard({
-    required this.controller,
-    required this.selectedCodes,
-    required this.availableIncentives,
-    required this.isLoading,
-    required this.isApplying,
-    required this.onApply,
-    required this.onApplyCode,
-    required this.onRemoveCode,
-    this.message,
-    this.error,
-  });
-
-  final TextEditingController controller;
-  final List<String> selectedCodes;
-  final List<AvailableIncentive> availableIncentives;
-  final bool isLoading;
-  final bool isApplying;
-  final VoidCallback onApply;
-  final ValueChanged<String> onApplyCode;
-  final ValueChanged<String> onRemoveCode;
-  final String? message;
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.local_offer_outlined,
-                  color: AppTheme.warmBrown,
-                  size: 20,
-                ),
-                const Gap(AppSpacing.sm),
-                Text(
-                  'Ưu đãi',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Spacer(),
-                if (isLoading)
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-              ],
-            ),
-            const Gap(AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: AppTextInputWidget(
-                    controller: controller,
-                    textInputAction: TextInputAction.done,
-                    labelText: 'Mã giảm giá',
-                    prefixIcon: const Icon(Icons.confirmation_num_outlined),
-                    enabled: !isApplying,
-                    onSubmitted: (_) => onApply(),
-                  ),
-                ),
-                const Gap(AppSpacing.sm),
-                FilledButton(
-                  onPressed: isApplying ? null : onApply,
-                  child: isApplying
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Áp dụng'),
-                ),
-              ],
-            ),
-            if (selectedCodes.isNotEmpty) ...[
-              const Gap(AppSpacing.md),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: selectedCodes
-                    .map(
-                      (code) => InputChip(
-                        label: Text(code),
-                        onDeleted: isApplying ? null : () => onRemoveCode(code),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ],
-            if (availableIncentives.isNotEmpty) ...[
-              const Gap(AppSpacing.md),
-              Text(
-                'Mã đang có',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: AppTheme.inkBrown,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Gap(AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: availableIncentives.take(_incentivesShown).map((
-                  incentive,
-                ) {
-                  return ActionChip(
-                    label: Text(_incentiveLabel(incentive)),
-                    onPressed: isApplying
-                        ? null
-                        : () => onApplyCode(incentive.code),
-                  );
-                }).toList(),
-              ),
-            ],
-            if (message != null) ...[
-              const Gap(AppSpacing.sm),
-              Text(
-                message!,
-                style: const TextStyle(
-                  color: AppTheme.warmBrown,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            if (error != null) ...[
-              const Gap(AppSpacing.sm),
-              Text(
-                error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _incentiveLabel(AvailableIncentive incentive) {
-    final value = incentive.type == 'PERCENTAGE'
-        ? '${incentive.value.toStringAsFixed(0)}%'
-        : formatVnd(incentive.value);
-    return '${incentive.code} • $value';
   }
 }

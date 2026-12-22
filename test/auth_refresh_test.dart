@@ -97,28 +97,28 @@ void main() {
           ApiClient(
             baseUrl: 'http://api.test',
             tokenProvider: () async => null,
+            httpClient: MockClient(
+              (_) async => http.Response(
+                jsonEncode({
+                  'success': true,
+                  'data': {
+                    'token': 'tok-login',
+                    'user': {
+                      'id': 'u-1',
+                      'email': 'admin@bakery.vn',
+                      'role': 'ADMIN',
+                    },
+                  },
+                }),
+                200,
+              ),
+            ),
           ),
         ),
       );
 
       final before = DateTime.now();
-      await _withServer(
-        () => repo.login(email: 'admin@bakery.vn', password: 'secret123'),
-        (_) => http.Response(
-          jsonEncode({
-            'success': true,
-            'data': {
-              'token': 'tok-login',
-              'user': {
-                'id': 'u-1',
-                'email': 'admin@bakery.vn',
-                'role': 'ADMIN',
-              },
-            },
-          }),
-          200,
-        ),
-      );
+      await repo.login(email: 'admin@bakery.vn', password: 'secret123');
 
       expect(await storage.readToken(), 'tok-login');
       final expiresAt = (await storage.readExpiresAt())!;

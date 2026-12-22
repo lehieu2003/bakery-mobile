@@ -90,9 +90,10 @@ flutter {
     source = "../.."
 }
 
-// Push notifications need android/app/google-services.json from Firebase
-// (docs/push-notifications.md). Without it the app still builds and runs,
-// with push turned off.
+// Push notifications and crash reports need android/app/google-services.json
+// from Firebase (docs/push-notifications.md). Without it the app still builds
+// and runs, with both turned off.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }

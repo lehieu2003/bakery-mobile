@@ -29,13 +29,20 @@ const String serverErrorMessage =
 typedef TokenProvider = Future<String?> Function();
 typedef HeadersProvider = Future<Map<String, String>> Function();
 
+/// Sends requests to bakery-web.
+///
+/// Every request goes through one [http.Client], so its connections (TCP and
+/// TLS handshakes) are reused between calls. The app passes the shared
+/// `httpClientProvider` client, which owns closing it; without one, this
+/// client creates its own and keeps it for its lifetime.
 class ApiClient {
   ApiClient({
     required this.baseUrl,
     required this.tokenProvider,
     this.requestTimeout = defaultRequestTimeout,
     this.defaultHeaders,
-  });
+    http.Client? httpClient,
+  }) : _http = httpClient ?? http.Client();
 
   final String baseUrl;
   final TokenProvider tokenProvider;
@@ -43,6 +50,8 @@ class ApiClient {
 
   /// Sent with every request (the device id bakery-web checks for admins).
   final HeadersProvider? defaultHeaders;
+
+  final http.Client _http;
 
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
     return _request('GET', path, query: query);
@@ -143,11 +152,11 @@ class ApiClient {
       );
     }
     final request = switch (method) {
-      'GET' => http.get(uri, headers: headers),
-      'POST' => http.post(uri, headers: headers, body: payload),
-      'PUT' => http.put(uri, headers: headers, body: payload),
-      'PATCH' => http.patch(uri, headers: headers, body: payload),
-      'DELETE' => http.delete(uri, headers: headers, body: payload),
+      'GET' => _http.get(uri, headers: headers),
+      'POST' => _http.post(uri, headers: headers, body: payload),
+      'PUT' => _http.put(uri, headers: headers, body: payload),
+      'PATCH' => _http.patch(uri, headers: headers, body: payload),
+      'DELETE' => _http.delete(uri, headers: headers, body: payload),
       _ => throw ApiException('Unsupported HTTP method: $method'),
     };
     // Transport failures surface as ApiException like server errors, so

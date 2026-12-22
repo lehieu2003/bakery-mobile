@@ -11,20 +11,23 @@ import 'package:bakery_mobile/src/core/utils/image_url.dart';
 import 'package:bakery_mobile/src/shared/widgets/skeleton_product_detail_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/skeleton_product_rail_widget.dart';
 import 'package:bakery_mobile/src/features/catalog/domain/models/product.dart';
-import 'package:bakery_mobile/src/features/catalog/presentation/widgets/home_product_card.dart';
 import 'package:bakery_mobile/src/features/reviews/presentation/widgets/product_reviews_section.dart';
 import 'package:bakery_mobile/src/shared/widgets/app_network_image_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/discount_badge_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/price_widget.dart';
 import 'package:bakery_mobile/src/shared/utils/format_utils.dart';
-import 'package:bakery_mobile/src/shared/widgets/summary_row_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/favorite_icon_widget.dart';
 import 'package:bakery_mobile/src/core/theme/app_durations.dart';
-import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 import 'package:bakery_mobile/src/shared/utils/error_message.dart';
 import 'package:bakery_mobile/src/shared/utils/motion.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/widgets/added_to_cart_snack_bar.dart';
+import 'package:bakery_mobile/src/features/catalog/presentation/widgets/product_detail/product_image_dots.dart';
+import 'package:bakery_mobile/src/features/catalog/presentation/widgets/product_detail/product_stock_badge.dart';
+import 'package:bakery_mobile/src/features/catalog/presentation/widgets/product_detail/product_price_summary.dart';
+import 'package:bakery_mobile/src/features/catalog/presentation/widgets/product_detail/related_products_rail.dart';
+import 'package:bakery_mobile/src/features/catalog/presentation/widgets/product_detail/product_detail_bottom_bar.dart';
+import 'package:bakery_mobile/src/features/catalog/presentation/widgets/product_detail/product_image_viewer.dart';
 
 /// Bottom space so content clears the pinned price/"Add to Cart" bar.
 const double _bottomBarClearance = 120;
@@ -210,7 +213,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       onPageChanged: (index) =>
                           setState(() => _activeImageIndex = index),
                       itemBuilder: (context, index) => GestureDetector(
-                        onTap: () => _openImageViewer(
+                        onTap: () => showProductImageViewer(
                           context: context,
                           images: images,
                           initialIndex: index,
@@ -237,25 +240,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     bottom: 16,
                     left: 0,
                     right: 0,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(images.length, (index) {
-                        final active = _activeImageIndex == index;
-                        return AnimatedContainer(
-                          duration: AppDurations.fast,
-                          width: active ? 18 : 8,
-                          height: 8,
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.xs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: active
-                                ? AppTheme.surfaceWhite
-                                : AppTheme.carouselDotInactive,
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                          ),
-                        );
-                      }),
+                    child: ProductImageDots(
+                      count: images.length,
+                      activeIndex: _activeImageIndex,
                     ),
                   ),
                 ],
@@ -292,29 +279,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         ),
                       ),
                       const Gap(AppSpacing.md),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: product.stock > 0
-                              ? AppTheme.stockAvailableBg
-                              : AppTheme.stockOutBg,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: Text(
-                          product.stock > 0
-                              ? 'Còn ${product.stock} sản phẩm'
-                              : 'Hết hàng',
-                          style: TextStyle(
-                            color: product.stock > 0
-                                ? AppTheme.stockAvailableText
-                                : AppTheme.stockOutText,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                      ProductStockBadge(stock: product.stock),
                     ],
                   ),
                   const Gap(AppSpacing.lg),
@@ -360,41 +325,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     ),
                     const Gap(AppSpacing.xl),
                   ],
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                    ),
-                    child: Column(
-                      children: [
-                        if (detailDiscount != null) ...[
-                          SummaryRowWidget(
-                            variant: SummaryRowVariant.emphasis,
-                            label: 'Giá trước ưu đãi',
-                            value: formatVnd(originalPrice!),
-                          ),
-                          const Gap(AppSpacing.sm),
-                          SummaryRowWidget(
-                            variant: SummaryRowVariant.emphasis,
-                            label: 'Ưu đãi',
-                            value: '-$detailDiscount%',
-                          ),
-                          const Gap(AppSpacing.sm),
-                        ],
-                        SummaryRowWidget(
-                          variant: SummaryRowVariant.emphasis,
-                          label: 'Giá đang chọn',
-                          value: formatVnd(currentPrice),
-                        ),
-                        const Gap(AppSpacing.sm),
-                        SummaryRowWidget(
-                          variant: SummaryRowVariant.emphasis,
-                          label: 'Mã sản phẩm',
-                          value: product.id,
-                        ),
-                      ],
-                    ),
+                  ProductPriceSummary(
+                    detailDiscount: detailDiscount,
+                    originalPrice: originalPrice,
+                    currentPrice: currentPrice,
+                    productId: product.id,
                   ),
                   const Gap(AppSpacing.lg),
                   const Divider(),
@@ -426,22 +361,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       ),
                     ),
                     const Gap(AppSpacing.md),
-                    SizedBox(
-                      height: 252,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _relatedProducts.length,
-                        separatorBuilder: (_, __) => const Gap(AppSpacing.md),
-                        itemBuilder: (context, index) {
-                          return SizedBox(
-                            width: 166,
-                            child: HomeProductCard(
-                              product: _relatedProducts[index],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+                    RelatedProductsRail(products: _relatedProducts),
                   ],
                 ],
               ),
@@ -449,65 +369,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.md,
-          ),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.shadowBottomBar,
-                blurRadius: 14,
-                offset: const Offset(0, -4),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Tổng tiền',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    Text(
-                      formatVnd(currentPrice),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Gap(AppSpacing.md),
-              FilledButton.icon(
-                onPressed: product.stock > 0
-                    ? () {
-                        cart.addProduct(product, variant: _selectedVariant);
-                        showAddedToCartSnackBar(context, product.name);
-                      }
-                    : null,
-                icon: const Icon(Icons.shopping_bag_outlined),
-                label: const Text('Thêm vào giỏ'),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xxl,
-                    vertical: AppSpacing.lg,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+      bottomNavigationBar: ProductDetailBottomBar(
+        price: currentPrice,
+        onAddToCart: product.stock > 0
+            ? () {
+                cart.addProduct(product, variant: _selectedVariant);
+                showAddedToCartSnackBar(context, product.name);
+              }
+            : null,
       ),
     );
   }
@@ -534,80 +403,5 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       urls.add('https://via.placeholder.com/900x900.png?text=Bakery+Product');
     }
     return urls;
-  }
-
-  Future<void> _openImageViewer({
-    required BuildContext context,
-    required List<String> images,
-    required int initialIndex,
-  }) async {
-    var activeIndex = initialIndex;
-    final controller = PageController(initialPage: initialIndex);
-
-    await showDialog<void>(
-      context: context,
-      barrierColor: AppTheme.scrimImageViewer,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Scaffold(
-              backgroundColor: Colors.transparent,
-              body: SafeArea(
-                child: Stack(
-                  children: [
-                    PageView.builder(
-                      controller: controller,
-                      itemCount: images.length,
-                      onPageChanged: (index) {
-                        setModalState(() => activeIndex = index);
-                      },
-                      itemBuilder: (context, index) => Center(
-                        child: InteractiveViewer(
-                          minScale: 1,
-                          maxScale: 4,
-                          child: AppNetworkImageWidget(
-                            url: images[index],
-                            fit: BoxFit.contain,
-                            backgroundColor: Colors.transparent,
-                            iconSize: 42,
-                            iconColor: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: IconButton(
-                        tooltip: 'Đóng',
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close),
-                        color: Colors.white,
-                      ),
-                    ),
-                    if (images.length > 1)
-                      Positioned(
-                        bottom: 20,
-                        left: 0,
-                        right: 0,
-                        child: Text(
-                          '${activeIndex + 1}/${images.length}',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-
-    controller.dispose();
   }
 }
