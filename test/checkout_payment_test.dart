@@ -197,7 +197,8 @@ void main() {
     await scrollToPayment(tester);
 
     expect(find.text('Tiền mặt tại tiệm'), findsOneWidget);
-    expect(find.text('Chuyển khoản'), findsOneWidget);
+    // The shop no longer takes bank transfers; bakery-web refuses them.
+    expect(find.text('Chuyển khoản'), findsNothing);
     expect(find.text('Ví MoMo'), findsOneWidget);
     expect(find.text('VNPAY (QR/ATM/Visa)'), findsOneWidget);
     // bakery-web rejects ZALOPAY with 400 "Invalid payment method".
