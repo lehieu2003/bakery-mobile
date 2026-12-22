@@ -15,14 +15,14 @@ import 'package:bakery_mobile/src/features/orders/presentation/screens/order_det
 import 'package:bakery_mobile/src/features/pages/presentation/screens/pages_screen.dart';
 import 'package:bakery_mobile/src/features/profile/presentation/delete_account_keys.dart';
 import 'package:bakery_mobile/src/features/profile/presentation/screens/delete_account_screen.dart';
-import 'package:bakery_mobile/src/shared/widgets/order_status_pill_widget.dart';
-import 'package:bakery_mobile/src/shared/utils/format_utils.dart';
-import 'package:bakery_mobile/src/shared/widgets/initial_avatar_widget.dart';
+import 'package:bakery_mobile/src/features/profile/presentation/widgets/profile_action_tile.dart';
+import 'package:bakery_mobile/src/features/profile/presentation/widgets/profile_header_card.dart';
+import 'package:bakery_mobile/src/features/profile/presentation/widgets/profile_order_card.dart';
+import 'package:bakery_mobile/src/features/profile/presentation/widgets/profile_orders_header.dart';
+import 'package:bakery_mobile/src/features/profile/presentation/widgets/profile_quick_actions_card.dart';
+import 'package:bakery_mobile/src/features/profile/presentation/widgets/reorder_unavailable_items_sheet.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
-
-/// Trailing characters of the order number shown in its round badge.
-const int _orderBadgeChars = 3;
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -77,7 +77,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          _ProfileHeaderCard(
+          ProfileHeaderCard(
             name: user.name,
             email: user.email,
             phone: user.phone,
@@ -92,7 +92,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             onEdit: () => _openEditProfile(user),
           ),
           const Gap(AppSpacing.md),
-          _QuickActionsCard(
+          ProfileQuickActionsCard(
             unreadNotifications: notifications.unreadCount,
             onOpenNotifications: () {
               Navigator.of(context).push(
@@ -116,7 +116,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Card(
             child: Column(
               children: [
-                _ActionTile(
+                ProfileActionTile(
                   icon: Icons.location_on_outlined,
                   title: 'Sổ địa chỉ',
                   subtitle: 'Quản lý địa chỉ giao hàng đã lưu',
@@ -128,7 +128,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     );
                   },
                 ),
-                _ActionTile(
+                ProfileActionTile(
                   key: DeleteAccountKeys.entry,
                   icon: Icons.person_remove_outlined,
                   title: 'Xóa tài khoản',
@@ -147,7 +147,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
           const Gap(AppSpacing.lg),
-          _OrdersHeader(
+          ProfileOrdersHeader(
             onRefresh: orders.isLoading
                 ? null
                 : ref.read(ordersViewModelProvider.notifier).loadMyOrders,
@@ -194,7 +194,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ...orders.orders.map(
             (order) => Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: _OrderCard(
+              child: ProfileOrderCard(
                 order: order,
                 pointsEarned: membership.benefits?.pointsFor(order.total),
                 isPreparingReorder: orders.preparingReorderOrderId == order.id,
@@ -337,504 +337,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) {
-        return ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.xl,
-          ),
-          children: [
-            Text(
-              'Món cần lưu ý',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const Gap(AppSpacing.md),
-            ...items.map(
-              (item) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(item.name),
-                subtitle: Text(item.guidance),
-                trailing: Text(
-                  '${item.availableQuantity}/${item.requestedQuantity}',
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _ProfileHeaderCard extends StatelessWidget {
-  const _ProfileHeaderCard({
-    required this.email,
-    required this.points,
-    required this.isSaving,
-    required this.onEdit,
-    this.name,
-    this.phone,
-    this.level,
-    this.currentTierLabel,
-    this.discountPercent,
-    this.eligibilityMessage,
-    this.nextTierLabel,
-    this.pointsNeeded,
-  });
-
-  final String? name;
-  final String email;
-  final String? phone;
-  final String? level;
-  final int points;
-  final String? currentTierLabel;
-  final double? discountPercent;
-  final String? eligibilityMessage;
-  final String? nextTierLabel;
-  final int? pointsNeeded;
-  final bool isSaving;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final displayName = (name?.trim().isNotEmpty ?? false)
-        ? name!.trim()
-        : 'Khách hàng';
-    final displayLevel = (level?.trim().isNotEmpty ?? false)
-        ? level!.trim()
-        : 'SILVER';
-    final tierLabel = (currentTierLabel?.trim().isNotEmpty ?? false)
-        ? currentTierLabel!.trim()
-        : displayLevel;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                InitialAvatarWidget(
-                  name: displayName,
-                  radius: 24,
-                  backgroundColor: Theme.of(
-                    context,
-                  ).colorScheme.primaryContainer,
-                  foregroundColor: Theme.of(
-                    context,
-                  ).colorScheme.onPrimaryContainer,
-                ),
-                const Gap(AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        displayName,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const Gap(AppSpacing.xxs),
-                      Text(
-                        email,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      if (phone?.trim().isNotEmpty ?? false) ...[
-                        const Gap(AppSpacing.xxs),
-                        Text(
-                          phone!.trim(),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: isSaving ? null : onEdit,
-                  icon: isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.edit_outlined),
-                  tooltip: 'Sửa hồ sơ',
-                ),
-              ],
-            ),
-            const Gap(AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: _ProfileStatChip(
-                    icon: Icons.workspace_premium_outlined,
-                    label: 'Hạng',
-                    value: tierLabel,
-                  ),
-                ),
-                const Gap(AppSpacing.md),
-                Expanded(
-                  child: _ProfileStatChip(
-                    icon: Icons.stars_outlined,
-                    label: 'Điểm',
-                    value: '$points',
-                  ),
-                ),
-              ],
-            ),
-            if (discountPercent != null || eligibilityMessage != null) ...[
-              const Gap(AppSpacing.md),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primaryContainer.withValues(alpha: 0.42),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (discountPercent != null)
-                      Text(
-                        'Giảm giá thành viên ${discountPercent!.toStringAsFixed(0)}%',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                    if (eligibilityMessage != null &&
-                        eligibilityMessage!.isNotEmpty) ...[
-                      const Gap(AppSpacing.xs),
-                      Text(
-                        eligibilityMessage!,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                    if (nextTierLabel != null && pointsNeeded != null) ...[
-                      const Gap(AppSpacing.xs),
-                      Text(
-                        'Cần thêm $pointsNeeded điểm để đạt hạng $nextTierLabel',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfileStatChip extends StatelessWidget {
-  const _ProfileStatChip({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 18),
-          const Gap(AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: Theme.of(context).textTheme.bodySmall),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickActionsCard extends StatelessWidget {
-  const _QuickActionsCard({
-    required this.unreadNotifications,
-    required this.onOpenNotifications,
-    required this.onOpenBlog,
-    required this.onOpenPages,
-  });
-
-  final int unreadNotifications;
-  final VoidCallback onOpenNotifications;
-  final VoidCallback onOpenBlog;
-  final VoidCallback onOpenPages;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Column(
-        children: [
-          _ActionTile(
-            icon: Icons.notifications_outlined,
-            title: 'Thông báo',
-            subtitle: '$unreadNotifications chưa đọc',
-            onTap: onOpenNotifications,
-          ),
-          _ActionTile(
-            icon: Icons.article_outlined,
-            title: 'Blog',
-            subtitle: 'Đọc tin tức và cập nhật',
-            onTap: onOpenBlog,
-          ),
-          _ActionTile(
-            icon: Icons.menu_book_outlined,
-            title: 'Chính sách & Trang',
-            subtitle: 'Điều khoản, chính sách và giới thiệu',
-            onTap: onOpenPages,
-            hideDivider: true,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.hideDivider = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final bool hideDivider;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        ListTile(
-          leading: Icon(icon),
-          title: Text(title),
-          subtitle: Text(subtitle),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: onTap,
-        ),
-        if (!hideDivider) const Divider(height: 1, indent: 16, endIndent: 16),
-      ],
-    );
-  }
-}
-
-class _OrdersHeader extends StatelessWidget {
-  const _OrdersHeader({required this.onRefresh});
-
-  final VoidCallback? onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          'Lịch sử đơn hàng',
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        IconButton(
-          onPressed: onRefresh,
-          icon: const Icon(Icons.refresh),
-          tooltip: 'Làm mới đơn hàng',
-        ),
-      ],
-    );
-  }
-}
-
-class _OrderCard extends StatelessWidget {
-  const _OrderCard({
-    required this.order,
-    required this.pointsEarned,
-    required this.isPreparingReorder,
-    required this.onReorder,
-    required this.onOpenDetail,
-  });
-
-  final Order order;
-
-  /// Membership points this order earns; null while the membership rules
-  /// are not loaded (nothing is shown rather than a guessed number).
-  final int? pointsEarned;
-  final bool isPreparingReorder;
-  final VoidCallback onReorder;
-  final VoidCallback onOpenDetail;
-
-  @override
-  Widget build(BuildContext context) {
-    final firstItemName = order.orderItems.isNotEmpty
-        ? order.orderItems.first.name
-        : 'Chưa có món';
-    final extraItems = order.orderItems.length > 1
-        ? ' +${order.orderItems.length - 1} món khác'
-        : '';
-    final createdAt = order.createdAt.toLocal();
-    final dateText =
-        '${createdAt.day.toString().padLeft(2, '0')}/${createdAt.month.toString().padLeft(2, '0')}/${createdAt.year} ${createdAt.hour.toString().padLeft(2, '0')}:${createdAt.minute.toString().padLeft(2, '0')}';
-    final canReorder = order.status.toUpperCase() == 'COMPLETED';
-
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onOpenDetail,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.md,
-            AppSpacing.md,
-            AppSpacing.md,
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      order.orderNumber.length >= _orderBadgeChars
-                          ? order.orderNumber.substring(
-                              order.orderNumber.length - _orderBadgeChars,
-                            )
-                          : order.orderNumber,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ),
-                  const Gap(AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '#${order.orderNumber}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            OrderStatusPillWidget(status: order.status),
-                          ],
-                        ),
-                        const Gap(AppSpacing.xs),
-                        Text(
-                          '$firstItemName$extraItems',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        const Gap(AppSpacing.xxs),
-                        Text(
-                          dateText,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Gap(AppSpacing.md),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        formatVnd(order.total),
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (pointsEarned != null) ...[
-                        const Gap(AppSpacing.xxs),
-                        Text(
-                          '+${pointsEarned!} điểm',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-              if (canReorder) ...[
-                const Gap(AppSpacing.md),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: isPreparingReorder ? null : onReorder,
-                    icon: isPreparingReorder
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.replay_outlined),
-                    label: Text(
-                      isPreparingReorder
-                          ? 'Đang chuẩn bị đặt lại...'
-                          : 'Đặt lại đơn',
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+      builder: (context) => ReorderUnavailableItemsSheet(items: items),
     );
   }
 }
