@@ -68,13 +68,29 @@ final imagePickerProvider = Provider<ImagePickerFacade>(
   (ref) => ImagePickerFacade(),
 );
 
+/// Longer side, in px, of a picked photo. Uploads are stored on Cloudinary
+/// as sent, so a phone photo (4032×3024, several MB) is scaled down on the
+/// device first; 1600 px stays sharp full-screen on a phone.
+const double maxPickedImageDimension = 1600;
+
+/// JPEG quality picked photos are re-encoded at.
+const int pickedImageQuality = 85;
+
 /// Thin wrapper over ImagePicker (mockable in tests).
 class ImagePickerFacade {
+  ImagePickerFacade({ImagePicker? picker}) : _picker = picker;
+
+  final ImagePicker? _picker;
+
   Future<List<PickedFileLike>> pickMultiImage() async {
     // Wrapped lazily to keep this file importable in tests without the
     // plugin platform.
-    final picker = ImagePicker();
-    final files = await picker.pickMultiImage();
+    final picker = _picker ?? ImagePicker();
+    final files = await picker.pickMultiImage(
+      maxWidth: maxPickedImageDimension,
+      maxHeight: maxPickedImageDimension,
+      imageQuality: pickedImageQuality,
+    );
     return files.map((f) => PickedFileLike(path: f.path)).toList();
   }
 }
