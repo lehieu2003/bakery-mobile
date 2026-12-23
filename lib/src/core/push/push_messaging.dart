@@ -11,9 +11,14 @@ class PushMessage {
   final String? title;
   final String? body;
 
-  /// Sent by bakery-web: `eventType`, `entityId`, and `orderNumber` for
-  /// order updates.
+  /// Sent by bakery-web: `eventType`, `entityId`, `orderNumber` for order
+  /// updates, and `linkUrl` when the notification links somewhere.
   final Map<String, String> data;
+
+  String? get linkUrl {
+    final value = data['linkUrl']?.trim();
+    return value == null || value.isEmpty ? null : value;
+  }
 
   String? get orderNumber {
     final value = data['orderNumber']?.trim();
