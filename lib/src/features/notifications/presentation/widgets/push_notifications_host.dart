@@ -7,6 +7,8 @@ import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/navigation/app_navigator.dart';
 import 'package:bakery_mobile/src/core/push/push_messaging.dart';
+import 'package:bakery_mobile/src/features/notifications/presentation/notification_link.dart';
+import 'package:bakery_mobile/src/features/notifications/presentation/open_notification_link.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:bakery_mobile/src/features/orders/presentation/screens/order_detail_screen.dart';
 
@@ -15,7 +17,8 @@ import 'package:bakery_mobile/src/features/orders/presentation/screens/order_det
 /// - registers this phone for the signed-in account, forgets it on sign-out;
 /// - while the app is open, shows the push as a snack bar and refreshes the
 ///   notification list;
-/// - a tapped push opens its order, or the notification list.
+/// - a tapped push opens its link, else its order, else the notification
+///   list.
 class PushNotificationsHost extends ConsumerStatefulWidget {
   const PushNotificationsHost({super.key, required this.child});
 
@@ -82,6 +85,14 @@ class _PushNotificationsHostState extends ConsumerState<PushNotificationsHost> {
     final user = ref.read(authViewModelProvider).user;
     final navigator = appNavigatorKey.currentState;
     if (user == null || navigator == null) return;
+    final link = parseNotificationLink(
+      message.linkUrl,
+      apiBaseUrl: ref.read(appConfigProvider).baseUrl,
+    );
+    if (link != null) {
+      unawaited(openNotificationLink(navigator.context, ref, link));
+      return;
+    }
     final orderNumber = message.orderNumber;
     // Order updates go to the customer's own order; admins (and other
     // pushes) land on the notification list.
