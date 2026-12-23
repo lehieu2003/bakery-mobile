@@ -1,7 +1,9 @@
+import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/navigation/app_navigator.dart';
 import 'package:bakery_mobile/src/core/push/push_messaging.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
+import 'package:bakery_mobile/src/features/catalog/presentation/screens/product_detail_screen.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/widgets/push_notifications_host.dart';
 import 'package:bakery_mobile/src/features/orders/presentation/screens/order_detail_screen.dart';
@@ -27,15 +29,37 @@ const _announcement = PushMessage(
   data: {'eventType': 'CAMPAIGN_TRIGGERED', 'entityId': 'n-1'},
 );
 
+const _productAnnouncement = PushMessage(
+  title: 'Bánh mới',
+  body: 'Thử ngay hôm nay',
+  data: {
+    'eventType': 'CAMPAIGN_TRIGGERED',
+    'entityId': 'n-2',
+    'linkUrl': 'https://bakery.lehieu.dev/products/banh-kem-dau',
+  },
+);
+
+const _externalAnnouncement = PushMessage(
+  title: 'Sự kiện',
+  body: 'Xem chi tiết',
+  data: {
+    'eventType': 'CAMPAIGN_TRIGGERED',
+    'entityId': 'n-3',
+    'linkUrl': 'https://facebook.com/phuongloanbakery',
+  },
+);
+
 void main() {
   late FakeApiClient api;
   late FakePushMessaging push;
+  late List<Uri> openedUrls;
 
   setUp(() {
     api = FakeApiClient()
       ..stub('POST', _tokenPath, (_) => {'id': 'dt-1'})
       ..stub('GET', '/api/notifications', (_) => {'notifications': []});
     push = FakePushMessaging();
+    openedUrls = [];
   });
 
   Future<void> pumpHost(WidgetTester tester, {bool signedIn = true}) async {
@@ -44,7 +68,13 @@ void main() {
         overrides: testOverrides(
           api,
           signedIn: signedIn,
-          extra: [pushMessagingProvider.overrideWithValue(push)],
+          extra: [
+            pushMessagingProvider.overrideWithValue(push),
+            externalUrlOpenerProvider.overrideWithValue((uri) async {
+              openedUrls.add(uri);
+              return true;
+            }),
+          ],
         ),
         child: MaterialApp(
           theme: AppTheme.light(),
@@ -125,5 +155,32 @@ void main() {
     await settleRoute(tester);
 
     expect(find.byType(OrderDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('tapping a push with a shop link opens that screen', (
+    tester,
+  ) async {
+    await pumpHost(tester);
+
+    push.tap(_productAnnouncement);
+    await settleRoute(tester);
+
+    final detail = tester.widget<ProductDetailScreen>(
+      find.byType(ProductDetailScreen),
+    );
+    expect(detail.productIdOrSlug, 'banh-kem-dau');
+    expect(find.byType(NotificationsScreen), findsNothing);
+  });
+
+  testWidgets('tapping a push with an outside link opens the browser', (
+    tester,
+  ) async {
+    await pumpHost(tester);
+
+    push.tap(_externalAnnouncement);
+    await settleRoute(tester);
+
+    expect(openedUrls, [Uri.parse('https://facebook.com/phuongloanbakery')]);
+    expect(find.byType(NotificationsScreen), findsNothing);
   });
 }
