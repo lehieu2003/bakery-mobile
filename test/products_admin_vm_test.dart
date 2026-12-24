@@ -422,7 +422,8 @@ void main() {
     expect(find.byType(ProductFormScreen), findsOneWidget);
     expect(find.text('Thông tin'), findsOneWidget);
     expect(router.state.uri.path, AppRoutes.adminProductNew);
-    await tester.pageBack();
+    // pageBack() looks for the English "Back" tooltip; the app is Vietnamese.
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();
 

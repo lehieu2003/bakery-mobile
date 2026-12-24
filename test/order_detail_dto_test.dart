@@ -22,6 +22,7 @@ Map<String, dynamic> get _fullDetailOrder => {
     {
       'id': 'item-1',
       'name': 'Bánh mì baguette',
+      'message': 'Chúc mừng sinh nhật Lan!',
       'price': 25000,
       'quantity': 4,
       'subtotal': 100000,
@@ -128,5 +129,12 @@ void main() {
         expect(order.orderItems.first.subtotal, 50000);
       },
     );
+  });
+
+  test('order items carry the cake message the customer wrote', () {
+    final order = OrderDto.fromJson(_fullDetailOrder).toDomain();
+
+    expect(order.orderItems[0].message, 'Chúc mừng sinh nhật Lan!');
+    expect(order.orderItems[1].message, isNull);
   });
 }

@@ -56,6 +56,7 @@ class OrderApiService {
     List<String> incentiveCodes = const [],
     required List<Map<String, dynamic>> items,
     required String idempotencyKey,
+    DateTime? pickupDate,
   }) async {
     final response = await _client.post(
       '/api/orders',
@@ -72,10 +73,18 @@ class OrderApiService {
         'deliveryMethod': deliveryMethod.name,
         if (incentiveCodes.isNotEmpty) 'incentiveCodes': incentiveCodes,
         'items': items,
+        if (pickupDate != null) 'pickupDate': _isoDay(pickupDate),
       },
     );
 
     return CreateOrderResultDto.fromJson(response as Map<String, dynamic>);
+  }
+
+  /// The calendar day as `YYYY-MM-DD`: bakery-web reads a bare date, so no
+  /// time or time zone can shift it to another day.
+  static String _isoDay(DateTime day) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${day.year.toString().padLeft(4, '0')}-${two(day.month)}-${two(day.day)}';
   }
 
   Future<PreviewIncentiveResultDto> previewIncentives({

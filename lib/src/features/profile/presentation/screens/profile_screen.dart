@@ -280,21 +280,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         .prepareReorder(order.id);
     if (!mounted || result == null) return;
 
-    final cartItems = result.items
-        .map(
-          (item) => CartItem(
-            productId: item.productId,
-            variantId: item.variantId,
-            variantName: item.variantName,
-            name: item.variantName == null || item.variantName!.isEmpty
-                ? item.name
-                : '${item.name} (${item.variantName})',
-            price: item.price,
-            quantity: item.quantity,
-            imageUrl: item.image,
-          ),
-        )
-        .toList();
+    final cartItems = result.items.map(CartItem.fromReorder).toList();
 
     ref.read(cartViewModelProvider.notifier).replaceItems(cartItems);
 

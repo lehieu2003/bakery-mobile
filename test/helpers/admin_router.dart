@@ -1,3 +1,4 @@
+import 'package:bakery_mobile/src/core/l10n/app_locale.dart';
 import 'package:bakery_mobile/src/core/navigation/app_navigator.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/router/admin_routes.dart';
@@ -18,5 +19,10 @@ GoRouter adminTestRouter(String location) {
 }
 
 /// A [MaterialApp] on [router]; wrap it in the test's provider scope.
-Widget adminTestApp(GoRouter router) =>
-    MaterialApp.router(theme: AppTheme.light(), routerConfig: router);
+Widget adminTestApp(GoRouter router) => MaterialApp.router(
+  theme: AppTheme.light(),
+  locale: appLocale,
+  supportedLocales: appSupportedLocales,
+  localizationsDelegates: appLocalizationsDelegates,
+  routerConfig: router,
+);

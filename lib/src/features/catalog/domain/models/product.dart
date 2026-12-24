@@ -32,6 +32,42 @@ class ProductVariant {
   }
 }
 
+/// A category a product is filed under, as the product payload lists it.
+class ProductCategoryRef {
+  const ProductCategoryRef({
+    required this.id,
+    required this.slug,
+    this.parentId,
+    this.isRoot,
+  });
+
+  final String id;
+  final String slug;
+
+  /// Null for a root category, or when the payload leaves it out.
+  final String? parentId;
+
+  /// True or false when the payload says (product detail sends `parentId`);
+  /// null when it does not (product lists send only id, name and slug).
+  final bool? isRoot;
+
+  /// Accepts both `{ category: {...} }` (product detail/list) and a bare
+  /// category map.
+  static ProductCategoryRef? tryParse(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final category = json['category'];
+    final map = category is Map<String, dynamic> ? category : json;
+    final id = (map['id'] ?? '').toString();
+    if (id.isEmpty) return null;
+    return ProductCategoryRef(
+      id: id,
+      slug: (map['slug'] ?? '').toString(),
+      parentId: map['parentId']?.toString(),
+      isRoot: map.containsKey('parentId') ? map['parentId'] == null : null,
+    );
+  }
+}
+
 class Product {
   const Product({
     required this.id,
@@ -45,6 +81,7 @@ class Product {
     this.shortDescription,
     this.images = const [],
     this.variants = const [],
+    this.categories = const [],
     this.ratingAverage,
     this.reviewCount,
   });
@@ -60,6 +97,10 @@ class Product {
   final String? shortDescription;
   final List<ProductImage> images;
   final List<ProductVariant> variants;
+
+  /// Categories in the order the server lists them; the first one decides
+  /// whether the product is made to order (see `isMadeToOrder`).
+  final List<ProductCategoryRef> categories;
 
   /// Review stats from the product detail payload; null when unavailable.
   final double? ratingAverage;
@@ -87,6 +128,7 @@ class Product {
   factory Product.fromJson(Map<String, dynamic> json) {
     final images = json['images'] as List<dynamic>? ?? const [];
     final variants = json['variants'] as List<dynamic>? ?? const [];
+    final categories = json['categories'] as List<dynamic>? ?? const [];
 
     return Product(
       id: (json['id'] ?? '').toString(),
@@ -107,6 +149,10 @@ class Product {
       variants: variants
           .whereType<Map<String, dynamic>>()
           .map(ProductVariant.fromJson)
+          .toList(),
+      categories: categories
+          .map(ProductCategoryRef.tryParse)
+          .whereType<ProductCategoryRef>()
           .toList(),
       ratingAverage: _toDoubleOrNull(json['ratingAverage']),
       reviewCount: json['reviewCount'] is int

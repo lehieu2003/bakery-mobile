@@ -5,6 +5,7 @@ class OrderItem {
     required this.quantity,
     this.subtotal = 0,
     this.imageUrl = '',
+    this.message,
   });
 
   final String name;
@@ -18,6 +19,9 @@ class OrderItem {
   /// relative — resolve with `resolveImageUrl` before displaying).
   final String imageUrl;
 
+  /// Text written on the cake (`orderItems[].message`); null for none.
+  final String? message;
+
   double get lineTotal => subtotal > 0 ? subtotal : price * quantity;
 
   factory OrderItem.fromJson(Map<String, dynamic> json) {
@@ -29,7 +33,13 @@ class OrderItem {
           : int.tryParse('${json['quantity'] ?? ''}') ?? 0,
       subtotal: (json['subtotal'] as num?)?.toDouble() ?? 0,
       imageUrl: _extractPrimaryImageUrl(json['product']),
+      message: _message(json['message']),
     );
+  }
+
+  static String? _message(Object? raw) {
+    final text = raw?.toString().trim() ?? '';
+    return text.isEmpty ? null : text;
   }
 
   static String _extractPrimaryImageUrl(dynamic product) {

@@ -16,6 +16,7 @@ import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/ch
 import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_order_result_dialog.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_order_summary_card.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_payment_method_card.dart';
+import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_pickup_date_card.dart';
 import 'package:bakery_mobile/src/features/orders/domain/models/order.dart';
 import 'package:bakery_mobile/src/shared/utils/format_utils.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
@@ -46,6 +47,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   final _incentiveCtrl = TextEditingController();
   String _paymentMethod = 'COD';
   DeliveryMethod _deliveryMethod = DeliveryMethod.pickup;
+
+  /// Day to collect the cakes baked to order; only asked when the cart has one.
+  DateTime? _pickupDate;
   List<String> _selectedIncentiveCodes = const [];
   List<AvailableIncentive> _availableIncentives = const [];
   PreviewIncentiveResult? _previewPricing;
@@ -250,6 +254,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               onSelectAddress: _selectAddress,
               onEnterAddressManually: _enterAddressManually,
             ),
+            if (cart.hasMadeToOrderItems) ...[
+              const Gap(AppSpacing.md),
+              CheckoutPickupDateCard(
+                pickupDate: _pickupDate,
+                isCreatingOrder: orders.isCreatingOrder,
+                onChanged: (date) => setState(() => _pickupDate = date),
+              ),
+            ],
             const Gap(AppSpacing.md),
             CheckoutIncentivesCard(
               controller: _incentiveCtrl,
@@ -330,6 +342,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           deliveryMethod: _deliveryMethod,
           incentiveCodes: _selectedIncentiveCodes,
           items: items.map((item) => item.toOrderItemPayload()).toList(),
+          pickupDate: items.any((item) => item.madeToOrder)
+              ? _pickupDate
+              : null,
         );
 
     if (!mounted || result == null) return;
@@ -466,9 +481,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
   }
 
+  /// Cart lines for the price preview and the offer list. The size matters:
+  /// without `variantId` bakery-web prices a cake at its base price.
   List<Map<String, dynamic>> _cartContextPayload(List<CartItem> items) {
     return items
-        .map((item) => {'productId': item.productId, 'quantity': item.quantity})
+        .map(
+          (item) => {
+            'productId': item.productId,
+            if (item.variantId case final variantId?) 'variantId': variantId,
+            'quantity': item.quantity,
+          },
+        )
         .toList();
   }
 
