@@ -1,8 +1,6 @@
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
-import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/features/app_guard/presentation/screens/app_blocked_screen.dart';
-import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_gate.dart';
-import 'package:flutter/material.dart';
+import 'package:bakery_mobile/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,7 +33,7 @@ void main() {
             ),
           ),
         ],
-        child: MaterialApp(theme: AppTheme.light(), home: const AppGate()),
+        child: const BakeryMobileApp(),
       ),
     );
     await tester.pump(_splashWait);

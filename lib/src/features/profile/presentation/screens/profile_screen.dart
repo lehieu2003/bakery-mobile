@@ -5,17 +5,11 @@ import 'package:gap/gap.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/shared/widgets/app_text_input_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/skeleton_order_card_widget.dart';
-import 'package:bakery_mobile/src/features/addresses/presentation/screens/addresses_screen.dart';
 import 'package:bakery_mobile/src/features/auth/domain/models/user.dart';
-import 'package:bakery_mobile/src/features/blog/presentation/screens/blog_screen.dart';
 import 'package:bakery_mobile/src/features/cart/domain/models/cart_item.dart';
-import 'package:bakery_mobile/src/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:bakery_mobile/src/features/orders/domain/models/order.dart';
-import 'package:bakery_mobile/src/features/orders/presentation/screens/order_detail_screen.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/shell_clearance.dart';
-import 'package:bakery_mobile/src/features/pages/presentation/screens/pages_screen.dart';
 import 'package:bakery_mobile/src/features/profile/presentation/delete_account_keys.dart';
-import 'package:bakery_mobile/src/features/profile/presentation/screens/delete_account_screen.dart';
 import 'package:bakery_mobile/src/features/profile/presentation/widgets/profile_action_tile.dart';
 import 'package:bakery_mobile/src/features/profile/presentation/widgets/profile_header_card.dart';
 import 'package:bakery_mobile/src/features/profile/presentation/widgets/profile_order_card.dart';
@@ -24,6 +18,8 @@ import 'package:bakery_mobile/src/features/profile/presentation/widgets/profile_
 import 'package:bakery_mobile/src/features/profile/presentation/widgets/reorder_unavailable_items_sheet.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -101,19 +97,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ProfileQuickActionsCard(
             unreadNotifications: notifications.unreadCount,
             onOpenNotifications: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-              );
+              context.push(AppRoutes.notifications);
             },
             onOpenBlog: () {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const BlogScreen()));
+              context.push(AppRoutes.blog);
             },
             onOpenPages: () {
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const PagesScreen()));
+              context.push(AppRoutes.pages);
             },
           ),
           const Gap(AppSpacing.md),
@@ -127,11 +117,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   title: 'Sổ địa chỉ',
                   subtitle: 'Quản lý địa chỉ giao hàng đã lưu',
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AddressesScreen(),
-                      ),
-                    );
+                    context.push(AppRoutes.addresses);
                   },
                 ),
                 ProfileActionTile(
@@ -141,11 +127,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   subtitle: 'Xóa vĩnh viễn tài khoản và dữ liệu cá nhân',
                   onTap: () {
                     ref.read(authViewModelProvider.notifier).clearError();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const DeleteAccountScreen(),
-                      ),
-                    );
+                    context.push(AppRoutes.deleteAccount);
                   },
                   hideDivider: true,
                 ),
@@ -206,12 +188,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 isPreparingReorder: orders.preparingReorderOrderId == order.id,
                 onReorder: () => _prepareReorder(order),
                 onOpenDetail: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          OrderDetailScreen(orderNumber: order.orderNumber),
-                    ),
-                  );
+                  context.push(AppRoutes.order(order.orderNumber));
                 },
               ),
             ),

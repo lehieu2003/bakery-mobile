@@ -8,7 +8,7 @@ import 'package:bakery_mobile/src/shared/widgets/skeleton_order_card_widget.dart
 import 'package:bakery_mobile/src/shared/widgets/skeleton_product_grid_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/skeleton_product_rail_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/skeleton_tile_widget.dart';
-import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_gate.dart';
+import 'package:bakery_mobile/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -28,7 +28,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [openAppGuardOverride()],
-        child: MaterialApp(theme: AppTheme.light(), home: const AppGate()),
+        child: const BakeryMobileApp(),
       ),
     );
   }

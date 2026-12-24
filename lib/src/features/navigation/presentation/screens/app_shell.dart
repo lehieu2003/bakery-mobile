@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
-import 'package:bakery_mobile/src/features/cart/presentation/screens/cart_screen.dart';
-import 'package:bakery_mobile/src/features/catalog/presentation/screens/home_screen.dart';
-import 'package:bakery_mobile/src/features/catalog/presentation/screens/search_screen.dart';
-import 'package:bakery_mobile/src/features/profile/presentation/screens/profile_screen.dart';
-import 'package:bakery_mobile/src/features/wishlist/presentation/screens/wishlist_screen.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:bakery_mobile/src/shared/widgets/initial_avatar_widget.dart';
 import 'package:bakery_mobile/src/core/theme/app_durations.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
@@ -21,8 +18,12 @@ const double _navBarRadius = 30;
 /// Minimum touch target of a bottom tab (Material 48dp).
 const double _navTargetSize = 48;
 
+/// The customer shell: the tab the router's [navigationShell] has open,
+/// the bottom bar, the cart button and the drawer.
 class MainLayout extends ConsumerStatefulWidget {
-  const MainLayout({super.key});
+  const MainLayout({super.key, required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
 
   @override
   ConsumerState<MainLayout> createState() => _MainLayoutState();
@@ -33,16 +34,9 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
   Widget build(BuildContext context) {
     final cart = ref.watch(cartViewModelProvider);
     final auth = ref.watch(authViewModelProvider);
-    final index = ref.watch(mainTabProvider);
+    final index = widget.navigationShell.currentIndex;
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     final hideShellChrome = keyboardVisible;
-
-    final pages = [
-      const HomeScreen(),
-      const SearchScreen(),
-      const WishlistScreen(),
-      const ProfileScreen(),
-    ];
 
     return Scaffold(
       extendBody: true,
@@ -56,7 +50,7 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
             ? null
             : () => ref.read(authViewModelProvider.notifier).logout(),
       ),
-      body: IndexedStack(index: index, children: pages),
+      body: widget.navigationShell,
       floatingActionButtonLocation: hideShellChrome
           ? null
           : FloatingActionButtonLocation.centerDocked,
@@ -89,18 +83,16 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
   }
 
   void _onTabTap(int tab) {
-    if (tab == ref.read(mainTabProvider)) {
+    if (tab == widget.navigationShell.currentIndex) {
       ref.read(tabReselectProvider.notifier).reselect(tab);
     } else {
-      ref.read(mainTabProvider.notifier).select(tab);
+      widget.navigationShell.goBranch(tab);
     }
   }
 
   /// The cart is its own screen on top of the shell, without the bottom
   /// bar, like product and checkout pages.
-  void _openCart() => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const CartScreen()));
+  void _openCart() => context.push(AppRoutes.cart);
 
   void _onDrawerCart() {
     Navigator.of(context).pop();
@@ -109,7 +101,7 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
 
   void _onDrawerNavigate(int index) {
     Navigator.of(context).pop();
-    ref.read(mainTabProvider.notifier).select(index);
+    widget.navigationShell.goBranch(index);
   }
 }
 

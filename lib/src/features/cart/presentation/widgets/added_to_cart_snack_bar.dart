@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
-import 'package:bakery_mobile/src/features/cart/presentation/screens/cart_screen.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 
 /// Confirms an add to cart, naming [productName], with a "Xem giỏ" action
 /// that opens the cart. Replaces the previous one, so tapping add several
 /// times does not queue a line of snack bars.
 void showAddedToCartSnackBar(BuildContext context, String productName) {
   // Captured now: the tile that added may be gone when the action is tapped.
-  final navigator = Navigator.of(context);
+  final router = GoRouter.of(context);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -19,9 +20,7 @@ void showAddedToCartSnackBar(BuildContext context, String productName) {
         ),
         action: SnackBarAction(
           label: 'Xem giỏ',
-          onPressed: () => navigator.push(
-            MaterialPageRoute(builder: (_) => const CartScreen()),
-          ),
+          onPressed: () => router.push(AppRoutes.cart),
         ),
       ),
     );

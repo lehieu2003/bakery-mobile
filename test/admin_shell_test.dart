@@ -5,7 +5,7 @@ import 'package:bakery_mobile/src/features/admin/coupons/presentation/screens/co
 import 'package:bakery_mobile/src/features/admin/shell/presentation/screens/admin_shell.dart';
 import 'package:bakery_mobile/src/features/auth/domain/models/user.dart';
 import 'package:bakery_mobile/src/features/auth/presentation/controllers/auth_view_model.dart';
-import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_gate.dart';
+import 'package:bakery_mobile/main.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_shell.dart';
 import 'package:bakery_mobile/src/features/onboarding/presentation/controllers/onboarding_view_model.dart';
 import 'package:bakery_mobile/src/features/onboarding/presentation/screens/onboarding_screen.dart';
@@ -85,7 +85,7 @@ Future<void> _pumpAppGate(
         onboardingViewModelProvider.overrideWith(createOnboarding),
         openAppGuardOverride(),
       ],
-      child: MaterialApp(theme: AppTheme.light(), home: const AppGate()),
+      child: const BakeryMobileApp(),
     ),
   );
   // AppGate runs its bootstrap in a postFrameCallback followed by a fixed
