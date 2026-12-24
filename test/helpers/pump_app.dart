@@ -1,3 +1,4 @@
+import 'package:bakery_mobile/src/core/navigation/app_navigator.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
@@ -93,6 +94,8 @@ Future<void> pumpRoutes(
   List<RouteBase> routes = const [],
 }) async {
   final router = GoRouter(
+    // The screens above the shell sit on the app's root navigator.
+    navigatorKey: appNavigatorKey,
     initialLocation: initialLocation,
     routes: [...routes, ...customerRoutes()],
   );

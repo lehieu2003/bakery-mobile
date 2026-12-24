@@ -67,7 +67,7 @@ GoRouter buildAppRouter(Ref ref) {
     navigatorKey: appNavigatorKey,
     initialLocation: AppRoutes.splash,
     refreshListenable: gate,
-    redirect: (_, state) => appRedirect(gate.value, state.matchedLocation),
+    redirect: (_, state) => appRedirect(gate.value, state.uri.toString()),
     routes: [
       _startScreen(AppRoutes.splash, const SplashScreen()),
       _startScreen(AppRoutes.blocked, const _BlockedScreen()),
@@ -93,8 +93,10 @@ GoRoute _startScreen(String path, Widget screen) => GoRoute(
       NoTransitionPage(key: state.pageKey, child: screen),
 );
 
-/// The customer shell (one branch per tab) and every screen pushed above it.
-/// Top-level routes sit on the root navigator, so they cover the bottom bar.
+/// The customer shell (one branch per tab), and every screen opened above
+/// it: those sit under the home route on the root navigator, so they cover
+/// the bottom bar, and a link that opens one directly (`go`) still has home
+/// under it to go back to. Pushed from another tab, they keep that tab.
 List<RouteBase> customerRoutes() => [
   StatefulShellRoute.indexedStack(
     // Reached only through the redirect (or `go` home), like a start screen.
@@ -103,66 +105,80 @@ List<RouteBase> customerRoutes() => [
       child: MainLayout(navigationShell: navigationShell),
     ),
     branches: [
-      _tab(AppRoutes.home, const HomeScreen()),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutes.home,
+            builder: (_, _) => const HomeScreen(),
+            routes: [
+              _above(AppRoutes.cart, (_, _) => const CartScreen()),
+              _above(AppRoutes.checkout, (_, _) => const CheckoutScreen()),
+              _above(
+                AppRoutes.notifications,
+                (_, _) => const NotificationsScreen(),
+              ),
+              _above(AppRoutes.blog, (_, _) => const BlogScreen()),
+              _above(
+                '${AppRoutes.blog}/:slug',
+                (_, state) =>
+                    BlogDetailScreen(slug: state.pathParameters['slug']!),
+              ),
+              _above(AppRoutes.pages, (_, _) => const PagesScreen()),
+              _above(
+                '${AppRoutes.pages}/:slug',
+                (_, state) =>
+                    PageDetailScreen(slug: state.pathParameters['slug']!),
+              ),
+              _above(AppRoutes.addresses, (_, _) => const AddressesScreen()),
+              _above(
+                AppRoutes.deleteAccount,
+                (_, _) => const DeleteAccountScreen(),
+              ),
+              _above(
+                '/products/:idOrSlug',
+                (_, state) => ProductDetailScreen(
+                  productIdOrSlug: state.pathParameters['idOrSlug']!,
+                ),
+              ),
+              _above(
+                '/orders/:orderNumber',
+                (_, state) => OrderDetailScreen(
+                  orderNumber: state.pathParameters['orderNumber']!,
+                ),
+              ),
+              _above('/categories/:id', (_, state) {
+                // Opened from the app, the category comes along (name,
+                // image); a bare link only has the id.
+                final id = state.pathParameters['id']!;
+                final category = state.extra is Category
+                    ? state.extra! as Category
+                    : Category(id: id, name: 'Danh mục', slug: id);
+                return CategoryScreen(category: category);
+              }),
+              _above(
+                '/find',
+                (_, state) => SearchScreen(
+                  initialQuery: state.uri.queryParameters['q'] ?? '',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
       _tab(AppRoutes.search, const SearchScreen()),
       _tab(AppRoutes.wishlist, const WishlistScreen()),
       _tab(AppRoutes.profile, const ProfileScreen()),
     ],
   ),
-  GoRoute(path: AppRoutes.cart, builder: (_, _) => const CartScreen()),
-  GoRoute(path: AppRoutes.checkout, builder: (_, _) => const CheckoutScreen()),
-  GoRoute(
-    path: AppRoutes.notifications,
-    builder: (_, _) => const NotificationsScreen(),
-  ),
-  GoRoute(path: AppRoutes.blog, builder: (_, _) => const BlogScreen()),
-  GoRoute(
-    path: '${AppRoutes.blog}/:slug',
-    builder: (_, state) =>
-        BlogDetailScreen(slug: state.pathParameters['slug']!),
-  ),
-  GoRoute(path: AppRoutes.pages, builder: (_, _) => const PagesScreen()),
-  GoRoute(
-    path: '${AppRoutes.pages}/:slug',
-    builder: (_, state) =>
-        PageDetailScreen(slug: state.pathParameters['slug']!),
-  ),
-  GoRoute(
-    path: AppRoutes.addresses,
-    builder: (_, _) => const AddressesScreen(),
-  ),
-  GoRoute(
-    path: AppRoutes.deleteAccount,
-    builder: (_, _) => const DeleteAccountScreen(),
-  ),
-  GoRoute(
-    path: '/products/:idOrSlug',
-    builder: (_, state) =>
-        ProductDetailScreen(productIdOrSlug: state.pathParameters['idOrSlug']!),
-  ),
-  GoRoute(
-    path: '/orders/:orderNumber',
-    builder: (_, state) =>
-        OrderDetailScreen(orderNumber: state.pathParameters['orderNumber']!),
-  ),
-  GoRoute(
-    path: '/categories/:id',
-    builder: (_, state) {
-      // Opened from the app, the category comes along (name, image); a
-      // bare link only has the id.
-      final id = state.pathParameters['id']!;
-      final category = state.extra is Category
-          ? state.extra! as Category
-          : Category(id: id, name: 'Danh mục', slug: id);
-      return CategoryScreen(category: category);
-    },
-  ),
-  GoRoute(
-    path: '/find',
-    builder: (_, state) =>
-        SearchScreen(initialQuery: state.uri.queryParameters['q'] ?? ''),
-  ),
 ];
+
+/// A screen above the shell at [path] (absolute, as in [AppRoutes]), as a
+/// sub-route of home on the root navigator.
+GoRoute _above(String path, GoRouterWidgetBuilder builder) => GoRoute(
+  path: path.substring(1),
+  parentNavigatorKey: appNavigatorKey,
+  builder: builder,
+);
 
 StatefulShellBranch _tab(String path, Widget screen) => StatefulShellBranch(
   routes: [GoRoute(path: path, builder: (_, _) => screen)],

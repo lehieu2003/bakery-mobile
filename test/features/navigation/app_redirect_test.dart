@@ -21,7 +21,11 @@ void main() {
         hasSeenOnboarding: true,
       );
       expect(appRedirect(loading, AppRoutes.home), AppRoutes.splash);
-      expect(appRedirect(loading, AppRoutes.product('x')), AppRoutes.splash);
+      // Another screen waits too, and is opened once started (see below).
+      expect(
+        appRedirect(loading, AppRoutes.product('x')),
+        '/splash?from=%2Fproducts%2Fx',
+      );
       expect(appRedirect(loading, AppRoutes.splash), isNull);
     });
 
@@ -31,7 +35,7 @@ void main() {
       expect(appRedirect(blocked, AppRoutes.blocked), isNull);
       expect(
         appRedirect(blocked.copyWith(isAdmin: true), AppRoutes.admin),
-        AppRoutes.blocked,
+        '/blocked?from=%2Fadmin%2Fdashboard',
       );
     });
 
@@ -89,7 +93,7 @@ void main() {
       final guest = _customer.copyWith(isAuthenticated: false);
       expect(appRedirect(guest, AppRoutes.splash), AppRoutes.login);
       expect(appRedirect(guest, AppRoutes.home), AppRoutes.login);
-      expect(appRedirect(guest, AppRoutes.cart), AppRoutes.login);
+      expect(appRedirect(guest, AppRoutes.cart), '/login?from=%2Fcart');
       expect(appRedirect(guest, AppRoutes.login), isNull);
     });
 
@@ -113,6 +117,103 @@ void main() {
       ]) {
         expect(appRedirect(_customer, location), isNull, reason: location);
       }
+    });
+  });
+
+  group('appRedirect with a link opened from outside the app', () {
+    const link = '/products/banh-kem';
+    final from = Uri.encodeQueryComponent(link);
+
+    test('the splash keeps the link it was opened with', () {
+      final loading = _customer.copyWith(ready: false);
+      expect(appRedirect(loading, link), '/splash?from=$from');
+      expect(appRedirect(loading, '/splash?from=$from'), isNull);
+    });
+
+    test('Android hands over the whole URL: only its path is kept', () {
+      // An App Link arrives as https://bakery.lehieu.dev/…, not as a path.
+      final loading = _customer.copyWith(ready: false);
+      expect(
+        appRedirect(loading, 'https://bakery.lehieu.dev$link'),
+        '/splash?from=$from',
+      );
+      expect(
+        appRedirect(_customer, 'https://bakery.lehieu.dev/search?q=kem'),
+        AppRoutes.find('kem'),
+      );
+    });
+
+    test('a customer lands on the link once the app has started', () {
+      expect(appRedirect(_customer, '/splash?from=$from'), link);
+    });
+
+    test('a guest signs in first, then lands on the link', () {
+      final guest = _customer.copyWith(isAuthenticated: false);
+      expect(appRedirect(guest, '/splash?from=$from'), '/login?from=$from');
+      expect(appRedirect(guest, link), '/login?from=$from');
+      expect(appRedirect(guest, '/login?from=$from'), isNull);
+      expect(appRedirect(_customer, '/login?from=$from'), link);
+    });
+
+    test('onboarding comes first and passes the link on', () {
+      final fresh = _customer.copyWith(hasSeenOnboarding: false);
+      expect(
+        appRedirect(fresh, '/splash?from=$from'),
+        '/onboarding?from=$from',
+      );
+      expect(appRedirect(fresh, '/onboarding?from=$from'), isNull);
+      expect(appRedirect(_customer, '/onboarding?from=$from'), link);
+    });
+
+    test('a link keeps its query through the start screens', () {
+      const search = '/find?q=b%C3%A1nh';
+      final loading = _customer.copyWith(ready: false);
+      final atSplash = appRedirect(loading, search)!;
+      expect(appRedirect(_customer, atSplash), search);
+    });
+
+    test('an admin lands on admin links only, else the dashboard', () {
+      final admin = _customer.copyWith(isAdmin: true);
+      final adminLink = Uri.encodeQueryComponent('/admin/orders/BK1');
+      expect(
+        appRedirect(admin, '/splash?from=$adminLink'),
+        '/admin/orders/BK1',
+      );
+      expect(appRedirect(admin, '/splash?from=$from'), AppRoutes.admin);
+    });
+
+    test('only a path of this app is followed', () {
+      for (final bad in [
+        'https://evil.example/x',
+        '//evil.example/x',
+        'products',
+        AppRoutes.login,
+      ]) {
+        final target = Uri.encodeQueryComponent(bad);
+        expect(
+          appRedirect(_customer, '/splash?from=$target'),
+          AppRoutes.home,
+          reason: bad,
+        );
+      }
+    });
+
+    test("bakery-web's own paths open the app's screen for them", () {
+      expect(
+        appRedirect(_customer, '/chinh-sach-doi-tra'),
+        AppRoutes.page('chinh-sach-doi-tra'),
+      );
+      expect(
+        appRedirect(_customer, '/search?q=tiramisu'),
+        AppRoutes.find('tiramisu'),
+      );
+      // The app's own search tab has no query: it stays a tab.
+      expect(appRedirect(_customer, AppRoutes.search), isNull);
+      final loading = _customer.copyWith(ready: false);
+      expect(
+        appRedirect(loading, '/ve-chung-toi'),
+        '/splash?from=${Uri.encodeQueryComponent(AppRoutes.page('ve-chung-toi'))}',
+      );
     });
   });
 
