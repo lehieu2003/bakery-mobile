@@ -37,26 +37,4 @@ class BlogAdminApiService {
   Future<void> deletePost(String id) async {
     await _client.delete('/api/admin/blog/posts/$id');
   }
-
-  Future<dynamic> getCategories() => _client.get('/api/admin/blog/categories');
-
-  Future<Map<String, dynamic>> createCategory(Map<String, dynamic> body) async {
-    final r = await _client.post('/api/admin/blog/categories', body: body);
-    return r is Map<String, dynamic> ? r : const {};
-  }
-
-  Future<void> deleteCategory(String id) async {
-    await _client.delete('/api/admin/blog/categories/$id');
-  }
-
-  Future<dynamic> getTags() => _client.get('/api/admin/blog/tags');
-
-  Future<Map<String, dynamic>> createTag(Map<String, dynamic> body) async {
-    final r = await _client.post('/api/admin/blog/tags', body: body);
-    return r is Map<String, dynamic> ? r : const {};
-  }
-
-  Future<void> deleteTag(String id) async {
-    await _client.delete('/api/admin/blog/tags/$id');
-  }
 }

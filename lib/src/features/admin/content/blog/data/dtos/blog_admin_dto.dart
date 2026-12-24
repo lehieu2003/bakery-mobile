@@ -47,34 +47,3 @@ class BlogPostPage {
   final int total;
   final int totalPages;
 }
-
-BlogCategory blogCategoryFromJson(Map<String, dynamic> json) => BlogCategory(
-  id: (json['id'] ?? '').toString(),
-  name: (json['name'] ?? '').toString(),
-  slug: (json['slug'] ?? '').toString(),
-  isActive: json['isActive'] == true,
-);
-
-BlogTag blogTagFromJson(Map<String, dynamic> json) => BlogTag(
-  id: (json['id'] ?? '').toString(),
-  name: (json['name'] ?? '').toString(),
-  slug: (json['slug'] ?? '').toString(),
-);
-
-List<BlogCategory> blogCategoryListFrom(dynamic data) {
-  final rows = data is Map<String, dynamic> ? data['categories'] : data;
-  if (rows is! List<dynamic>) return const [];
-  return [
-    for (final row in rows)
-      if (row is Map<String, dynamic>) blogCategoryFromJson(row),
-  ];
-}
-
-List<BlogTag> blogTagListFrom(dynamic data) {
-  final rows = data is Map<String, dynamic> ? data['tags'] : data;
-  if (rows is! List<dynamic>) return const [];
-  return [
-    for (final row in rows)
-      if (row is Map<String, dynamic>) blogTagFromJson(row),
-  ];
-}
