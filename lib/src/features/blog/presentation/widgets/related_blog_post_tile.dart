@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
-import 'package:bakery_mobile/src/features/blog/presentation/screens/blog_detail_screen.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/core/utils/image_url.dart';
 import 'package:bakery_mobile/src/features/blog/domain/models/blog.dart';
 import 'package:bakery_mobile/src/shared/widgets/app_network_image_widget.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 
 class RelatedBlogPostTile extends StatelessWidget {
   const RelatedBlogPostTile({super.key, required this.post});
@@ -22,9 +23,7 @@ class RelatedBlogPostTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        onTap: () => Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => BlogDetailScreen(slug: post.slug)),
-        ),
+        onTap: () => context.pushReplacement(AppRoutes.blogPost(post.slug)),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(

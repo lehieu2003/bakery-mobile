@@ -16,11 +16,12 @@ import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/ch
 import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_order_result_dialog.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_order_summary_card.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/widgets/checkout/checkout_payment_method_card.dart';
-import 'package:bakery_mobile/src/features/navigation/presentation/controllers/main_tab_controller.dart';
 import 'package:bakery_mobile/src/features/orders/domain/models/order.dart';
 import 'package:bakery_mobile/src/shared/utils/format_utils.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 import 'package:bakery_mobile/src/shared/utils/error_message.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 
 /// Mirrors the per-order limit in bakery-web app/api/incentives/preview.
 const int _maxIncentiveCodes = 5;
@@ -339,8 +340,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     await _showOrderResultDialog(result);
     if (!mounted) return;
     // Done shopping: back to the home tab, not to the (now empty) cart.
-    ref.read(mainTabProvider.notifier).select(MainTab.home);
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    context.go(AppRoutes.home);
   }
 
   Future<void> _showOrderResultDialog(CreateOrderResult result) =>

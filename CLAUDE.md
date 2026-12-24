@@ -33,7 +33,7 @@ shader `ink_sparkle` và `pub get` sửa lung tung file ios/android.
     `OfflineBannerWidget` (gắn ở `main.dart`).
   - `utils/` — `format_utils.dart` (`formatVnd`, `formatDateVi`, `formatDateTimeVi`), `order_status_display.dart`,
     `error_message.dart` (`userErrorMessage(error)` — luôn dùng thay vì `error.toString()`).
-- Khu admin: `lib/src/features/admin/{shell,shared,dashboard,orders,…}`; `AdminShell` chọn màn theo `AdminSection`.
+- Khu admin: `lib/src/features/admin/{shell,shared,dashboard,orders,…}`; `AdminShell` (app bar + drawer) bọc màn của section hiện tại; mỗi `AdminSection` có path `/admin/…` (`AdminSectionPath`), route khai báo ở `navigation/presentation/router/admin_routes.dart`.
 - State: Riverpod 2 `Notifier` + state class immutable có `copyWith`; provider khai báo tập trung ở `core/di/`.
 
 ## Quy ước code
@@ -41,7 +41,7 @@ shader `ink_sparkle` và `pub get` sửa lung tung file ios/android.
 - Datasource trả JSON thô; DTO parse phòng thủ (field thiếu → mặc định); tiền từ server là **string**
   (`"900000.00"`) → coerce bằng helper (`admin/shared/utils/json_num.dart`).
 - Chuỗi UI tiếng Việt viết trực tiếp.
-- Lỗi 401 ở khu admin → `authViewModelProvider.notifier.logout()` (AppGate tự về màn login).
+- Lỗi 401 ở khu admin → `authViewModelProvider.notifier.logout()` (router tự về màn đăng nhập).
 - Lỗi request: `ApiException.kind` (`network`/`timeout`/`server`/`unauthorized`/`client`) — quyết định theo loại,
   không theo chuỗi; hiển thị bằng `userErrorMessage`. Trạng thái mạng: `isOnlineProvider` (`core/network/connectivity.dart`);
   `ErrorRetryWidget` tự hiện "Mất kết nối" và tự thử lại khi có mạng.

@@ -146,7 +146,7 @@ class ProductsAdminState {
 /// Drives the admin products list: server-side search, client-side status
 /// and category filters (both reset to page 1), infinite scroll,
 /// pull-to-refresh and multi-select bulk delete. A 401 logs the admin out
-/// (AppGate then shows login) instead of surfacing an error.
+/// (the router then shows login) instead of surfacing an error.
 class ProductsAdminViewModel extends Notifier<ProductsAdminState> {
   /// Bumped by every [load]; responses of superseded requests (e.g. an older
   /// search still in flight) are dropped so they never overwrite newer ones.

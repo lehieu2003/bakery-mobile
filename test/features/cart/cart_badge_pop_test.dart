@@ -24,7 +24,7 @@ void main() {
   testWidgets('the cart badge pops when an item is added', (tester) async {
     final api = FakeApiClient();
     stubHome(api);
-    await pumpApp(tester, const MainLayout(), api: api);
+    await pumpRoutes(tester, api: api);
     await tester.pumpAndSettle();
 
     final container = ProviderScope.containerOf(

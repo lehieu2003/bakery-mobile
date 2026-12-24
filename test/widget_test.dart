@@ -8,7 +8,9 @@ import 'package:bakery_mobile/src/shared/widgets/skeleton_order_card_widget.dart
 import 'package:bakery_mobile/src/shared/widgets/skeleton_product_grid_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/skeleton_product_rail_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/skeleton_tile_widget.dart';
-import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_gate.dart';
+import 'package:bakery_mobile/main.dart';
+import 'package:bakery_mobile/src/features/auth/presentation/screens/auth_screen.dart';
+import 'package:bakery_mobile/src/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -28,7 +30,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [openAppGuardOverride()],
-        child: MaterialApp(theme: AppTheme.light(), home: const AppGate()),
+        child: const BakeryMobileApp(),
       ),
     );
   }
@@ -97,6 +99,23 @@ void main() {
 
     expect(find.text('Bánh mới mỗi ngày'), findsNothing);
     expect(find.text('Email'), findsOneWidget);
+  });
+
+  testWidgets('start screens swap in one frame, without a page transition', (
+    tester,
+  ) async {
+    // The old gate swapped its child in place. A page transition here keeps
+    // the outgoing screen on top while the incoming one is not painted yet.
+    SharedPreferences.setMockInitialValues({'bakery_onboarding_seen': true});
+
+    await pumpAppGate(tester);
+    expect(find.byType(SplashScreen), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump();
+
+    expect(find.byType(SplashScreen), findsNothing);
+    expect(find.byType(AuthScreen), findsOneWidget);
   });
 
   testWidgets('renders shared skeleton loading widgets', (tester) async {

@@ -1,5 +1,6 @@
 import 'package:bakery_mobile/src/core/config/shop_info.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/network/api_client.dart';
 import 'package:bakery_mobile/src/core/network/connectivity.dart';
@@ -9,7 +10,6 @@ import 'package:bakery_mobile/src/features/auth/presentation/controllers/auth_vi
 import 'package:bakery_mobile/src/features/cart/domain/models/cart_item.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/controllers/cart_view_model.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/screens/checkout_screen.dart';
-import 'package:bakery_mobile/src/features/navigation/presentation/controllers/main_tab_controller.dart';
 import 'package:bakery_mobile/src/features/orders/data/datasources/order_api_service.dart';
 import 'package:bakery_mobile/src/features/orders/data/repositories/order_repository.dart';
 import 'package:bakery_mobile/src/features/orders/domain/models/order.dart';
@@ -17,6 +17,7 @@ import 'package:bakery_mobile/src/shared/utils/format_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeAuthViewModel extends AuthViewModel {
@@ -412,41 +413,51 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    // The shell watches the tab while checkout sits above it.
-    final shell = container.listen(mainTabProvider, (_, _) {});
-    container.read(mainTabProvider.notifier).select(MainTab.wishlist);
+    // Shopping from the wishlist tab: cart, then checkout above it.
+    final router = GoRouter(
+      initialLocation: AppRoutes.wishlist,
+      routes: [
+        GoRoute(
+          path: AppRoutes.home,
+          builder: (_, _) => const Scaffold(body: Text('Trang chủ')),
+        ),
+        GoRoute(
+          path: AppRoutes.wishlist,
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.push(AppRoutes.cart),
+              child: const Text('Yêu thích'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.cart,
+          builder: (context, _) => Scaffold(
+            appBar: AppBar(title: const Text('Giỏ hàng')),
+            body: TextButton(
+              onPressed: () => context.push(AppRoutes.checkout),
+              child: const Text('Thanh toán'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.checkout,
+          builder: (_, _) => const CheckoutScreen(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
+        child: MaterialApp.router(
           theme: AppTheme.light(),
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => Scaffold(
-                      appBar: AppBar(title: const Text('Giỏ hàng')),
-                      body: TextButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const CheckoutScreen(),
-                          ),
-                        ),
-                        child: const Text('Thanh toán'),
-                      ),
-                    ),
-                  ),
-                ),
-                child: const Text('Trang chủ'),
-              ),
-            ),
-          ),
+          routerConfig: router,
         ),
       ),
     );
-    await tester.tap(find.text('Trang chủ'));
+    await tester.tap(find.text('Yêu thích'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Thanh toán'));
     await tester.pumpAndSettle();
@@ -459,7 +470,7 @@ void main() {
     expect(find.byType(CheckoutScreen), findsNothing);
     expect(find.text('Giỏ hàng'), findsNothing);
     expect(find.text('Trang chủ'), findsOneWidget);
-    expect(shell.read(), MainTab.home);
+    expect(router.state.matchedLocation, AppRoutes.home);
   });
 
   testWidgets('pick-up says where and when to collect the order', (

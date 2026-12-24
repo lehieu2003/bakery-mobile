@@ -7,7 +7,6 @@ import 'package:bakery_mobile/src/shared/widgets/skeleton_tile_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/empty_state_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/error_retry_widget.dart';
 import 'package:bakery_mobile/src/features/wishlist/presentation/wishlist_keys.dart';
-import 'package:bakery_mobile/src/features/catalog/presentation/screens/product_detail_screen.dart';
 import 'package:bakery_mobile/src/shared/widgets/app_network_image_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/discount_badge_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/price_widget.dart';
@@ -15,6 +14,8 @@ import 'package:bakery_mobile/src/shared/widgets/favorite_icon_widget.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 
 class WishlistScreen extends ConsumerStatefulWidget {
   const WishlistScreen({super.key});
@@ -143,13 +144,9 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                     isPending: vm.isPending(product.id),
                   ),
                 ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ProductDetailScreen(
-                      productIdOrSlug: product.slug.isNotEmpty
-                          ? product.slug
-                          : product.id,
-                    ),
+                onTap: () => context.push(
+                  AppRoutes.product(
+                    product.slug.isNotEmpty ? product.slug : product.id,
                   ),
                 ),
               );

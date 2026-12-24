@@ -55,7 +55,6 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
 
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
     final deleted = await ref
         .read(authViewModelProvider.notifier)
         .deleteAccount(otp: _otp.text.trim());
@@ -63,8 +62,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     messenger.showSnackBar(
       const SnackBar(content: Text('Tài khoản của bạn đã được xóa.')),
     );
-    // Signed out now: AppGate shows the auth screen under this route.
-    navigator.popUntil((route) => route.isFirst);
+    // Signed out now: the router replaces every screen with sign-in.
   }
 
   @override

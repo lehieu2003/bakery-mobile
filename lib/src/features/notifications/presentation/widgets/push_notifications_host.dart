@@ -7,10 +7,9 @@ import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/navigation/app_navigator.dart';
 import 'package:bakery_mobile/src/core/push/push_messaging.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/notification_link.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/open_notification_link.dart';
-import 'package:bakery_mobile/src/features/notifications/presentation/screens/notifications_screen.dart';
-import 'package:bakery_mobile/src/features/orders/presentation/screens/order_detail_screen.dart';
 
 /// Wires push notifications to the app, above the navigator
 /// (`MaterialApp.builder`):
@@ -83,23 +82,26 @@ class _PushNotificationsHostState extends ConsumerState<PushNotificationsHost> {
 
   void _open(PushMessage message) {
     final user = ref.read(authViewModelProvider).user;
-    final navigator = appNavigatorKey.currentState;
-    if (user == null || navigator == null) return;
+    final navigatorContext = appNavigatorKey.currentContext;
+    if (user == null || navigatorContext == null) return;
     final link = parseNotificationLink(
       message.linkUrl,
       apiBaseUrl: ref.read(appConfigProvider).baseUrl,
     );
     if (link != null) {
-      unawaited(openNotificationLink(navigator.context, ref, link));
+      unawaited(openNotificationLink(navigatorContext, ref, link));
       return;
     }
     final orderNumber = message.orderNumber;
     // Order updates go to the customer's own order; admins (and other
     // pushes) land on the notification list.
-    final Widget screen = orderNumber != null && user.role != 'ADMIN'
-        ? OrderDetailScreen(orderNumber: orderNumber)
-        : const NotificationsScreen();
-    navigator.push(MaterialPageRoute(builder: (_) => screen));
+    ref
+        .read(appRouterProvider)
+        .push(
+          orderNumber != null && user.role != 'ADMIN'
+              ? AppRoutes.order(orderNumber)
+              : AppRoutes.notifications,
+        );
   }
 
   @override

@@ -78,7 +78,7 @@ class CustomersAdminState {
 }
 
 /// Drives the admin customers list: search, member-level filter, infinite
-/// scroll and pull-to-refresh. A 401 logs the admin out (AppGate then shows
+/// scroll and pull-to-refresh. A 401 logs the admin out (the router then shows
 /// login) instead of surfacing an error.
 class CustomersAdminViewModel extends Notifier<CustomersAdminState> {
   /// Bumped by every [load]; responses of superseded requests (e.g. an older
