@@ -56,8 +56,9 @@ class HomeHeroBanner extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppTheme.surfaceWhite,
+                  fontFamily: AppTheme.fontSerif,
                   fontSize: 18,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
