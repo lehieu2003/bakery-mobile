@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:bakery_mobile/src/core/theme/app_theme.dart';
+
 class ProfileOrdersHeader extends StatelessWidget {
   const ProfileOrdersHeader({super.key, required this.onRefresh});
 
@@ -12,9 +14,10 @@ class ProfileOrdersHeader extends StatelessWidget {
       children: [
         Text(
           'Lịch sử đơn hàng',
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontFamily: AppTheme.fontSerif,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         IconButton(
           onPressed: onRefresh,
