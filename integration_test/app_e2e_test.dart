@@ -131,7 +131,20 @@ Future<void> _launch(WidgetTester tester) async {
   final end = DateTime.now().add(const Duration(seconds: 40));
   while (DateTime.now().isBefore(end)) {
     await _settle(tester, 400);
-    if (home.evaluate().isNotEmpty) return;
+    // A dev build (`X.Y.Z-dev`) sorts below the same release, so the
+    // optional-update dialog opens whenever web's latest_version has caught
+    // up. It is offered right after the start screen shows; snooze it.
+    final later = find.text('Để sau');
+    if (later.evaluate().isNotEmpty) {
+      await tester.tap(later.first);
+      continue;
+    }
+    if (home.evaluate().isNotEmpty) {
+      // The offer opens a frame after the start screen; give it that frame.
+      await _settle(tester, 400);
+      if (later.evaluate().isNotEmpty) continue;
+      return;
+    }
     // A previous session (e.g. an admin) is still signed in: sign it out so
     // the run always uses the customer account.
     if (find.byType(AdminShell).evaluate().isNotEmpty) {
