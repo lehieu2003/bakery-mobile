@@ -9,7 +9,9 @@ import 'package:bakery_mobile/src/features/app_guard/presentation/controllers/ap
 import 'package:bakery_mobile/src/features/auth/presentation/controllers/auth_view_model.dart';
 import 'package:bakery_mobile/src/features/addresses/presentation/controllers/addresses_view_model.dart';
 import 'package:bakery_mobile/src/features/blog/presentation/controllers/blog_view_model.dart';
+import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/controllers/cart_view_model.dart';
+import 'package:bakery_mobile/src/features/catalog/domain/made_to_order.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/controllers/category_view_model.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/controllers/home_view_model.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/controllers/search_view_model.dart';
@@ -55,6 +57,16 @@ final appGuardViewModelProvider =
 final cartViewModelProvider = NotifierProvider<CartViewModel, CartState>(
   CartViewModel.new,
 );
+
+/// Root slug of every category id, from the public category tree: tells a
+/// cake baked to order from an ingredient (see `isMadeToOrder`). Loaded once
+/// and kept for the session.
+final categoryRootSlugsProvider = FutureProvider<Map<String, String>>((
+  ref,
+) async {
+  final roots = await ref.watch(catalogRepositoryProvider).getCategories();
+  return rootSlugByCategoryId(roots);
+});
 final membershipViewModelProvider =
     NotifierProvider<MembershipViewModel, MembershipState>(
       MembershipViewModel.new,

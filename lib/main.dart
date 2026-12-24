@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:bakery_mobile/src/core/l10n/app_locale.dart';
 import 'package:bakery_mobile/src/core/config/app_config.dart';
 import 'package:bakery_mobile/src/core/crash/crash_reporting.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
@@ -69,6 +70,9 @@ class _BakeryMobileAppState extends ConsumerState<BakeryMobileApp> {
       title: 'Phương Loan Bakery',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      locale: appLocale,
+      supportedLocales: appSupportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       routerConfig: ref.watch(appRouterProvider),
       builder: (context, child) {
         Widget app = PushNotificationsHost(

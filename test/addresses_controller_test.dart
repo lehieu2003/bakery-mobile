@@ -710,6 +710,7 @@ class _CapturingOrderRepository extends OrderRepository {
     List<String> incentiveCodes = const [],
     required List<Map<String, dynamic>> items,
     required String idempotencyKey,
+    DateTime? pickupDate,
   }) async {
     capturedDeliveryMethod = deliveryMethod;
     capturedAddressId = addressId;

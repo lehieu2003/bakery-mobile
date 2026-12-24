@@ -1,3 +1,4 @@
+import 'package:bakery_mobile/src/core/l10n/app_locale.dart';
 import 'package:bakery_mobile/src/core/config/shop_info.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
@@ -50,6 +51,24 @@ class _FakeCartViewModel extends CartViewModel {
   );
 }
 
+/// A cart with a birthday cake: made to order, so checkout asks for a date.
+class _CakeCartViewModel extends CartViewModel {
+  @override
+  CartState build() => const CartState(
+    items: [
+      CartItem(
+        productId: 'p-cake',
+        name: 'Bánh sinh nhật',
+        price: 50000,
+        quantity: 1,
+        variantId: 'v-24',
+        variantName: '24cm',
+        madeToOrder: true,
+      ),
+    ],
+  );
+}
+
 class _CapturingOrderRepository extends OrderRepository {
   _CapturingOrderRepository()
     : super(
@@ -64,6 +83,7 @@ class _CapturingOrderRepository extends OrderRepository {
   String? capturedPaymentMethod;
   DeliveryMethod? capturedDeliveryMethod;
   String? capturedAddress;
+  DateTime? capturedPickupDate;
   final previewDeliveryMethods = <DeliveryMethod>[];
 
   /// Set to simulate bakery-web cancelling the order on payment-init failure.
@@ -81,8 +101,10 @@ class _CapturingOrderRepository extends OrderRepository {
     List<String> incentiveCodes = const [],
     required List<Map<String, dynamic>> items,
     required String idempotencyKey,
+    DateTime? pickupDate,
   }) async {
     capturedDeliveryMethod = deliveryMethod;
+    capturedPickupDate = pickupDate;
     capturedAddress = customerAddress;
     capturedPaymentMethod = paymentMethod;
     return CreateOrderResult(
@@ -98,6 +120,8 @@ class _CapturingOrderRepository extends OrderRepository {
     );
   }
 
+  final previewItems = <List<Map<String, dynamic>>>[];
+
   @override
   Future<PreviewIncentiveResult> previewIncentives({
     required DeliveryMethod deliveryMethod,
@@ -105,6 +129,7 @@ class _CapturingOrderRepository extends OrderRepository {
     required List<Map<String, dynamic>> items,
   }) async {
     previewDeliveryMethods.add(deliveryMethod);
+    previewItems.add(items);
     final fee = deliveryMethod == DeliveryMethod.delivery ? 30000.0 : 0.0;
     return PreviewIncentiveResult(
       subtotal: 50000,
@@ -128,18 +153,24 @@ class _CapturingOrderRepository extends OrderRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<_CapturingOrderRepository> pumpCheckout(WidgetTester tester) async {
+  Future<_CapturingOrderRepository> pumpCheckout(
+    WidgetTester tester, {
+    CartViewModel Function() cart = _FakeCartViewModel.new,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     final repository = _CapturingOrderRepository();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           authViewModelProvider.overrideWith(_FakeAuthViewModel.new),
-          cartViewModelProvider.overrideWith(_FakeCartViewModel.new),
+          cartViewModelProvider.overrideWith(cart),
           orderRepositoryProvider.overrideWithValue(repository),
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
+          locale: appLocale,
+          supportedLocales: appSupportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
           home: const CheckoutScreen(),
         ),
       ),
@@ -356,6 +387,9 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
+          locale: appLocale,
+          supportedLocales: appSupportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
           home: const CheckoutScreen(),
         ),
       ),
@@ -486,6 +520,87 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(ShopInfo.address), findsNothing);
+  });
+
+  testWidgets('the price preview is for the chosen size, not the base price', (
+    tester,
+  ) async {
+    final repository = await pumpCheckout(tester, cart: _CakeCartViewModel.new);
+
+    expect(repository.previewItems.last.single, {
+      'productId': 'p-cake',
+      'variantId': 'v-24',
+      'quantity': 1,
+    });
+  });
+
+  group('pickup date for made-to-order cakes', () {
+    testWidgets('a cart without cakes asks for no date and sends none', (
+      tester,
+    ) async {
+      final repository = await pumpCheckout(tester);
+
+      expect(find.text('Ngày nhận bánh'), findsNothing);
+
+      await fillCustomer(tester);
+      await placeOrder(tester);
+
+      expect(repository.capturedPickupDate, isNull);
+    });
+
+    testWidgets('a cake order offers dates from tomorrow and sends the pick', (
+      tester,
+    ) async {
+      final repository = await pumpCheckout(
+        tester,
+        cart: _CakeCartViewModel.new,
+      );
+
+      await tester.scrollUntilVisible(
+        find.text('Chọn ngày nhận'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Chọn ngày nhận'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chọn ngày nhận'));
+      await tester.pumpAndSettle();
+
+      // The picker opens on tomorrow, the earliest allowed day: accept it.
+      final picker = tester.widget<DatePickerDialog>(
+        find.byType(DatePickerDialog),
+      );
+      final now = DateTime.now();
+      final tomorrow = DateTime(now.year, now.month, now.day + 1);
+      expect(picker.firstDate, tomorrow);
+      expect(picker.initialDate, tomorrow);
+      // The app speaks Vietnamese, the picker too.
+      expect(find.text('Huỷ'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(formatDateVi(tomorrow)), findsOneWidget);
+
+      await fillCustomer(tester);
+      await placeOrder(tester);
+
+      expect(repository.capturedPickupDate, tomorrow);
+    });
+
+    testWidgets('a cake order may still be placed without a date', (
+      tester,
+    ) async {
+      final repository = await pumpCheckout(
+        tester,
+        cart: _CakeCartViewModel.new,
+      );
+
+      await fillCustomer(tester);
+      await placeOrder(tester);
+
+      expect(repository.capturedDeliveryMethod, DeliveryMethod.pickup);
+      expect(repository.capturedPickupDate, isNull);
+    });
   });
 
   testWidgets('cash is named after how the order is received', (tester) async {

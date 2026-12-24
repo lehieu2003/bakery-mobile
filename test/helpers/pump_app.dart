@@ -1,3 +1,4 @@
+import 'package:bakery_mobile/src/core/l10n/app_locale.dart';
 import 'package:bakery_mobile/src/core/navigation/app_navigator.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
@@ -103,7 +104,13 @@ Future<void> pumpRoutes(
   await tester.pumpWidget(
     ProviderScope(
       overrides: testOverrides(api, signedIn: signedIn, extra: extra),
-      child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        locale: appLocale,
+        supportedLocales: appSupportedLocales,
+        localizationsDelegates: appLocalizationsDelegates,
+        routerConfig: router,
+      ),
     ),
   );
 }

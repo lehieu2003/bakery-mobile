@@ -76,6 +76,16 @@ class _OrderItemRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
+              if (item.message case final message?) ...[
+                const Gap(AppSpacing.xxs),
+                Text(
+                  'Chữ trên bánh: “$message”',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               const Gap(AppSpacing.xxs),
               Text(
                 '${item.quantity} x ${formatOrderMoney(item.price)}',
