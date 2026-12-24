@@ -75,4 +75,29 @@ void main() {
     expect(router.state.matchedLocation, AppRoutes.search);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('the cart opened from a link has home under it', (tester) async {
+    // An App Link to /cart goes straight there (`go`, not `push`): back
+    // must still lead into the app, not out of it.
+    final api = FakeApiClient();
+    stubHome(
+      api,
+      bestSellers: bestSellersEmpty,
+      personalized: personalizedEmpty,
+    );
+    api
+      ..stub('GET', bannersPath, (_) => <Object>[])
+      ..stub('GET', categoriesPath, (_) => {'categories': <Object>[]});
+    await pumpRoutes(tester, api: api, initialLocation: AppRoutes.cart);
+    await tester.pumpAndSettle();
+
+    _expectCartScreenOnItsOwn();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CartScreen), findsNothing);
+    final router = GoRouter.of(tester.element(find.byType(MainLayout)));
+    expect(router.state.uri.path, AppRoutes.home);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

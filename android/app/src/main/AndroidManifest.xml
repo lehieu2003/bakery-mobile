@@ -28,6 +28,31 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Android App Links: these bakery-web pages open in the app, on the
+                 same screen (the router reads the path, see app_redirect.dart).
+                 Only pages the app has a screen for; the home page and the rest
+                 stay in the browser. Verified by bakery-web's
+                 /.well-known/assetlinks.json, which lists the prod package. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="bakery.lehieu.dev"/>
+                <data android:pathPrefix="/products/"/>
+                <data android:pathPrefix="/orders/"/>
+                <data android:path="/blog"/>
+                <data android:pathPrefix="/blog/"/>
+                <data android:path="/cart"/>
+                <data android:path="/profile"/>
+                <data android:path="/search"/>
+                <data android:path="/ve-chung-toi"/>
+                <data android:path="/thanh-vien"/>
+                <data android:path="/store"/>
+                <data android:path="/chinh-sach-bao-mat"/>
+                <data android:path="/chinh-sach-giao-hang"/>
+                <data android:path="/chinh-sach-doi-tra"/>
+                <data android:path="/dieu-khoan-su-dung"/>
+            </intent-filter>
         </activity>
         <!-- Push notifications land in the channel MainActivity creates; the
              server sends the same id (bakery-web lib/notifications/firebase.ts). -->
