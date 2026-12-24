@@ -21,30 +21,6 @@ class BlogPost {
   final DateTime createdAt;
 }
 
-/// Blog category row.
-class BlogCategory {
-  const BlogCategory({
-    required this.id,
-    required this.name,
-    required this.slug,
-    this.isActive = true,
-  });
-
-  final String id;
-  final String name;
-  final String slug;
-  final bool isActive;
-}
-
-/// Blog tag row.
-class BlogTag {
-  const BlogTag({required this.id, required this.name, required this.slug});
-
-  final String id;
-  final String name;
-  final String slug;
-}
-
 String blogStatusFrom(String raw) => raw; // DRAFT/PUBLISHED verbatim
 
 String blogStatusLabel(String status) =>

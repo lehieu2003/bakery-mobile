@@ -4,6 +4,10 @@ import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 
 class AppTheme {
+  /// Serif for headings, the web's --font-serif (Playfair Display). Bundled
+  /// in assets/fonts at weights 600 and 700, with Vietnamese glyphs.
+  static const String fontSerif = 'PlayfairDisplay';
+
   /// The brand pink, same as the web's --primary (lab(47% 45.8 0.6)). White
   /// text/icons on it are 5.05:1 and it reads at 4.69:1 on [canvasCream].
   static const Color primaryPink = Color(0xFFB34B71);
@@ -217,9 +221,25 @@ class AppTheme {
       onPrimary: Colors.white,
     );
 
+    // Display and headline roles take the serif, like the web's headings
+    // (font-serif, semibold); title/body/label stay sans because they also
+    // carry prices, buttons and body text.
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme).textTheme;
+    TextStyle? serif(TextStyle? style) =>
+        style?.copyWith(fontFamily: fontSerif, fontWeight: FontWeight.w600);
+    final textTheme = base.copyWith(
+      displayLarge: serif(base.displayLarge),
+      displayMedium: serif(base.displayMedium),
+      displaySmall: serif(base.displaySmall),
+      headlineLarge: serif(base.headlineLarge),
+      headlineMedium: serif(base.headlineMedium),
+      headlineSmall: serif(base.headlineSmall),
+    );
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      textTheme: textTheme,
       scaffoldBackgroundColor: canvasCream,
       appBarTheme: AppBarTheme(
         centerTitle: false,
@@ -227,8 +247,9 @@ class AppTheme {
         backgroundColor: canvasCream,
         foregroundColor: scheme.onSurface,
         titleTextStyle: TextStyle(
+          fontFamily: fontSerif,
           fontSize: 20,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
       ),

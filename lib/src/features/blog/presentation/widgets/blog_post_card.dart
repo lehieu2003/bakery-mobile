@@ -5,6 +5,7 @@ import 'package:bakery_mobile/src/core/utils/image_url.dart';
 import 'package:bakery_mobile/src/features/blog/domain/models/blog.dart';
 import 'package:bakery_mobile/src/shared/widgets/app_network_image_widget.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
+import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 
@@ -44,7 +45,8 @@ class BlogPostCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontFamily: AppTheme.fontSerif,
+                      fontWeight: FontWeight.w700,
                       height: 1.28,
                     ),
                   ),
