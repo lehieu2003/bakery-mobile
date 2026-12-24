@@ -384,9 +384,18 @@ void main() {
     await _waitFor(tester, find.byType(Scrollable));
     final end = DateTime.now().add(const Duration(seconds: 20));
     final orderTile = find.textContaining('#BK');
-    while (orderTile.evaluate().isEmpty && DateTime.now().isBefore(end)) {
+    final noOrders = find.text('Chưa có đơn hàng');
+    while (orderTile.evaluate().isEmpty &&
+        noOrders.evaluate().isEmpty &&
+        DateTime.now().isBefore(end)) {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
       await _settle(tester, 300);
+    }
+    if (orderTile.evaluate().isEmpty && noOrders.evaluate().isNotEmpty) {
+      // A fresh demo account (e.g. after prod test data was purged) has no
+      // orders to open; run with E2E_WRITE=true to place one first.
+      markTestSkipped('demo account has no orders: nothing to open');
+      return;
     }
     if (orderTile.evaluate().isEmpty) {
       throw TestFailure('No #BK order tile appeared on the profile screen');
