@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/navigation/app_navigator.dart';
 import 'package:bakery_mobile/src/features/addresses/presentation/screens/addresses_screen.dart';
-import 'package:bakery_mobile/src/features/admin/shell/presentation/screens/admin_shell.dart';
 import 'package:bakery_mobile/src/features/app_guard/presentation/screens/app_blocked_screen.dart';
 import 'package:bakery_mobile/src/features/app_guard/presentation/soft_update_offer.dart';
 import 'package:bakery_mobile/src/features/auth/presentation/screens/auth_screen.dart';
@@ -18,6 +17,7 @@ import 'package:bakery_mobile/src/features/catalog/presentation/screens/category
 import 'package:bakery_mobile/src/features/catalog/presentation/screens/home_screen.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/screens/product_detail_screen.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/screens/search_screen.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/admin_routes.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/router/app_redirect.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_shell.dart';
@@ -73,7 +73,7 @@ GoRouter buildAppRouter(Ref ref) {
       _startScreen(AppRoutes.blocked, const _BlockedScreen()),
       _startScreen(AppRoutes.onboarding, const _OnboardingScreen()),
       _startScreen(AppRoutes.login, const AuthScreen()),
-      _startScreen(AppRoutes.admin, const AdminShell()),
+      adminRoutes(),
       ...customerRoutes(),
     ],
   );

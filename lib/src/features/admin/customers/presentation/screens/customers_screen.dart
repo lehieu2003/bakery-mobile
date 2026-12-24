@@ -2,13 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:gap/gap.dart';
 
 import 'package:bakery_mobile/src/core/theme/app_durations.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/features/admin/customers/domain/models/admin_customer.dart';
 import 'package:bakery_mobile/src/features/admin/customers/presentation/controllers/customers_admin_view_model.dart';
-import 'package:bakery_mobile/src/features/admin/customers/presentation/screens/customer_detail_screen.dart';
 import 'package:bakery_mobile/src/features/admin/customers/presentation/widgets/member_level_badge.dart';
 import 'package:bakery_mobile/src/features/admin/shared/presentation/widgets/admin_paged_list.dart';
 import 'package:bakery_mobile/src/shared/utils/format_utils.dart';
@@ -109,13 +110,8 @@ class _CustomerCard extends StatelessWidget {
   final AdminCustomer customer;
 
   void _openDetail(BuildContext context) {
-    // Root navigator: the detail has its own AppBar and must cover the
-    // AdminShell chrome (this screen lives in the shell's nested Navigator).
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CustomerDetailScreen(customerId: customer.id),
-      ),
-    );
+    // The detail covers the AdminShell chrome (see `adminRoutes`).
+    context.push(AppRoutes.adminCustomer(customer.id));
   }
 
   @override

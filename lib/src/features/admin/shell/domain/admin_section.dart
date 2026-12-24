@@ -110,3 +110,31 @@ extension AdminSectionX on AdminSection {
     AdminSection.settings => Icons.settings_outlined,
   };
 }
+
+/// Where each section lives under `/admin`, named like bakery-web's admin
+/// pages (`/admin/product-attributes`, `/admin/blog/posts`).
+extension AdminSectionPath on AdminSection {
+  String get path => switch (this) {
+    AdminSection.dashboard => '/admin/dashboard',
+    AdminSection.orders => '/admin/orders',
+    AdminSection.customers => '/admin/customers',
+    AdminSection.coupons => '/admin/coupons',
+    AdminSection.products => '/admin/products',
+    AdminSection.categories => '/admin/categories',
+    AdminSection.productAttributes => '/admin/product-attributes',
+    AdminSection.membership => '/admin/membership',
+    AdminSection.banners => '/admin/banners',
+    AdminSection.notifications => '/admin/notifications',
+    AdminSection.blog => '/admin/blog/posts',
+    AdminSection.audit => '/admin/audit',
+    AdminSection.settings => '/admin/settings',
+  };
+
+  /// The section [location] belongs to (its own path or a screen below it,
+  /// e.g. `/admin/orders/BK123` → orders); dashboard when none matches.
+  static AdminSection of(String location) => AdminSection.values.firstWhere(
+    (section) =>
+        location == section.path || location.startsWith('${section.path}/'),
+    orElse: () => AdminSection.dashboard,
+  );
+}

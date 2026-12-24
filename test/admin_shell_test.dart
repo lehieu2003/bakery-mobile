@@ -1,5 +1,4 @@
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
-import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/features/admin/shell/domain/admin_section.dart';
 import 'package:bakery_mobile/src/features/admin/coupons/presentation/screens/coupons_screen.dart';
 import 'package:bakery_mobile/src/features/admin/shell/presentation/screens/admin_shell.dart';
@@ -9,12 +8,14 @@ import 'package:bakery_mobile/main.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_shell.dart';
 import 'package:bakery_mobile/src/features/onboarding/presentation/controllers/onboarding_view_model.dart';
 import 'package:bakery_mobile/src/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/admin_router.dart';
 import 'helpers/open_app_guard.dart';
 
 /// Fake pattern như test/auth_view_model_test.dart: subclass + override.
@@ -149,11 +150,8 @@ void main() {
   testWidgets(
     'T3: AdminShell drawer lists 13 sections in 5 groups and navigates',
     (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(theme: AppTheme.light(), home: const AdminShell()),
-        ),
-      );
+      final router = adminTestRouter(AppRoutes.admin);
+      await tester.pumpWidget(ProviderScope(child: adminTestApp(router)));
 
       await tester.tap(find.byIcon(Icons.menu));
       await tester.pumpAndSettle();
@@ -192,6 +190,10 @@ void main() {
 
       expect(find.byType(CouponsScreen), findsOneWidget);
       expect(find.text('Coupon'), findsOneWidget);
+      // The section has its own path and replaces the previous one: like
+      // the old nested navigator, there is no back stack between sections.
+      expect(router.state.uri.path, AdminSection.coupons.path);
+      expect(router.canPop(), isFalse);
     },
   );
 
@@ -202,7 +204,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [authViewModelProvider.overrideWith(() => fakeAuth)],
-        child: MaterialApp(theme: AppTheme.light(), home: const AdminShell()),
+        child: adminTestApp(adminTestRouter(AppRoutes.admin)),
       ),
     );
 
@@ -213,5 +215,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fakeAuth.logoutCalled, isTrue);
+  });
+
+  testWidgets('T5: picking the current section only closes the drawer', (
+    tester,
+  ) async {
+    final router = adminTestRouter(AdminSection.coupons.path);
+    await tester.pumpWidget(ProviderScope(child: adminTestApp(router)));
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Coupon'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Drawer), findsNothing);
+    expect(router.state.uri.path, AdminSection.coupons.path);
+    expect(find.byType(CouponsScreen), findsOneWidget);
   });
 }

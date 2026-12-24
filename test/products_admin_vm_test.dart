@@ -1,8 +1,9 @@
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
+import 'package:bakery_mobile/src/features/admin/shell/domain/admin_section.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/network/api_client.dart';
 import 'package:bakery_mobile/src/core/network/api_exception.dart';
-import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/features/admin/categories/data/datasources/category_admin_api_service.dart';
 import 'package:bakery_mobile/src/features/admin/categories/data/repositories/category_admin_repository.dart';
 import 'package:bakery_mobile/src/features/admin/categories/domain/models/admin_category.dart';
@@ -11,12 +12,12 @@ import 'package:bakery_mobile/src/features/admin/products/data/repositories/prod
 import 'package:bakery_mobile/src/features/admin/products/domain/models/admin_product.dart';
 import 'package:bakery_mobile/src/features/admin/products/presentation/screens/product_form_screen.dart';
 import 'package:bakery_mobile/src/features/admin/products/presentation/controllers/products_admin_view_model.dart';
-import 'package:bakery_mobile/src/features/admin/products/presentation/screens/products_screen.dart';
 import 'package:bakery_mobile/src/features/auth/domain/models/user.dart';
 import 'package:bakery_mobile/src/features/auth/presentation/controllers/auth_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/admin_router.dart';
 
 AdminProductListItem _product(
   String id,
@@ -372,13 +373,11 @@ void main() {
   testWidgets('ProductsScreen: cards, filters, FAB and bulk delete', (
     tester,
   ) async {
+    final router = adminTestRouter(AdminSection.products.path);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const ProductsScreen(),
-        ),
+        child: adminTestApp(router),
       ),
     );
     await tester.pumpAndSettle();
@@ -422,6 +421,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ProductFormScreen), findsOneWidget);
     expect(find.text('Thông tin'), findsOneWidget);
+    expect(router.state.uri.path, AppRoutes.adminProductNew);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();

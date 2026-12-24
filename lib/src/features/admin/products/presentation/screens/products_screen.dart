@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 
 import 'package:bakery_mobile/src/core/theme/app_durations.dart';
 import 'package:bakery_mobile/src/features/admin/products/domain/models/admin_product.dart';
 import 'package:bakery_mobile/src/features/admin/products/presentation/controllers/products_admin_view_model.dart';
-import 'package:bakery_mobile/src/features/admin/products/presentation/screens/product_form_screen.dart';
 import 'package:bakery_mobile/src/features/admin/shared/presentation/widgets/admin_paged_list.dart';
 import 'package:bakery_mobile/src/features/admin/products/presentation/widgets/product_selection_bar.dart';
 import 'package:bakery_mobile/src/features/admin/products/presentation/widgets/product_category_dropdown.dart';
@@ -92,20 +93,12 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   }
 
   Future<void> _openEditForm(String productId) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProductFormScreen(productId: productId),
-      ),
-    );
+    await context.push(AppRoutes.adminProductEdit(productId));
     _vm.load();
   }
 
   Future<void> _openCreateForm() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const ProductFormScreen(productId: null),
-      ),
-    );
+    await context.push(AppRoutes.adminProductNew);
     _vm.load();
   }
 
