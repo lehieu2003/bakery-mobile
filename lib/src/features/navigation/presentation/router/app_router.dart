@@ -69,17 +69,11 @@ GoRouter buildAppRouter(Ref ref) {
     refreshListenable: gate,
     redirect: (_, state) => appRedirect(gate.value, state.matchedLocation),
     routes: [
-      GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
-      GoRoute(
-        path: AppRoutes.blocked,
-        builder: (_, _) => const _BlockedScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.onboarding,
-        builder: (_, _) => const _OnboardingScreen(),
-      ),
-      GoRoute(path: AppRoutes.login, builder: (_, _) => const AuthScreen()),
-      GoRoute(path: AppRoutes.admin, builder: (_, _) => const AdminShell()),
+      _startScreen(AppRoutes.splash, const SplashScreen()),
+      _startScreen(AppRoutes.blocked, const _BlockedScreen()),
+      _startScreen(AppRoutes.onboarding, const _OnboardingScreen()),
+      _startScreen(AppRoutes.login, const AuthScreen()),
+      _startScreen(AppRoutes.admin, const AdminShell()),
       ...customerRoutes(),
     ],
   );
@@ -90,12 +84,24 @@ GoRouter buildAppRouter(Ref ref) {
   return router;
 }
 
+/// A screen the redirect switches to. It replaces the previous one in a
+/// single frame, as the old gate did: the redirect is not a navigation the
+/// user made, so there is nothing to animate.
+GoRoute _startScreen(String path, Widget screen) => GoRoute(
+  path: path,
+  pageBuilder: (_, state) =>
+      NoTransitionPage(key: state.pageKey, child: screen),
+);
+
 /// The customer shell (one branch per tab) and every screen pushed above it.
 /// Top-level routes sit on the root navigator, so they cover the bottom bar.
 List<RouteBase> customerRoutes() => [
   StatefulShellRoute.indexedStack(
-    builder: (_, _, navigationShell) =>
-        MainLayout(navigationShell: navigationShell),
+    // Reached only through the redirect (or `go` home), like a start screen.
+    pageBuilder: (_, state, navigationShell) => NoTransitionPage(
+      key: state.pageKey,
+      child: MainLayout(navigationShell: navigationShell),
+    ),
     branches: [
       _tab(AppRoutes.home, const HomeScreen()),
       _tab(AppRoutes.search, const SearchScreen()),
