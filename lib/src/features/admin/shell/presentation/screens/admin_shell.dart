@@ -1,75 +1,45 @@
-// AdminShell — the shell every ADMIN lands in after login (mobile admin).
-//
-// Section switching strategy: the shell keeps `_currentSection` plus a
-// `GlobalKey<NavigatorState>` for the nested body Navigator. Selecting a
-// drawer entry swaps the key for a fresh one and rebuilds the nested
-// `Navigator(onGenerateRoute:)`, so the new root route is always the selected
-// section's screen (chosen over `pushAndRemoveUntil`: no route animation plays
-// while the drawer is closing and there is no back stack to manage).
-// Real screens: dashboard (phase 1), orders (phase 2), customers (phase 3)
-// and categories + products (phase 4a); content modules (phase 5a/5b) and the
-// last five (phase 6: coupons, attributes, membership, audit, settings).
-// Every spec module now has a real screen.
+// AdminShell — the shell every ADMIN lands in after login (mobile admin):
+// app bar, account menu and the section drawer around the current section's
+// screen. The router owns the sections (`adminRoutes`): each has a path, and
+// picking one in the drawer goes there.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
-import 'package:bakery_mobile/src/features/admin/categories/presentation/screens/categories_screen.dart';
-import 'package:bakery_mobile/src/features/admin/customers/presentation/screens/customers_screen.dart';
-import 'package:bakery_mobile/src/features/admin/audit/presentation/screens/audit_screen.dart';
-import 'package:bakery_mobile/src/features/admin/coupons/presentation/screens/coupons_screen.dart';
-import 'package:bakery_mobile/src/features/admin/membership/presentation/screens/membership_screen.dart';
-import 'package:bakery_mobile/src/features/admin/product-attributes/presentation/screens/product_attributes_screen.dart';
-import 'package:bakery_mobile/src/features/admin/settings/presentation/screens/settings_screen.dart';
-import 'package:bakery_mobile/src/features/admin/content/banners/presentation/screens/banners_screen.dart';
-import 'package:bakery_mobile/src/features/admin/content/notifications/presentation/screens/notifications_screen.dart';
-import 'package:bakery_mobile/src/features/admin/content/blog/presentation/screens/blog_posts_screen.dart';
-import 'package:bakery_mobile/src/features/admin/dashboard/presentation/screens/dashboard_screen.dart';
-import 'package:bakery_mobile/src/features/admin/orders/presentation/screens/orders_screen.dart';
-import 'package:bakery_mobile/src/features/admin/products/presentation/screens/products_screen.dart';
 import 'package:bakery_mobile/src/features/admin/shell/domain/admin_section.dart';
 import 'package:bakery_mobile/src/shared/widgets/initial_avatar_widget.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 
-class AdminShell extends ConsumerStatefulWidget {
-  const AdminShell({super.key});
+class AdminShell extends ConsumerWidget {
+  const AdminShell({super.key, required this.section, required this.child});
+
+  /// The section [child] belongs to: titles the app bar, marks the drawer.
+  final AdminSection section;
+  final Widget child;
 
   @override
-  ConsumerState<AdminShell> createState() => _AdminShellState();
-}
-
-class _AdminShellState extends ConsumerState<AdminShell> {
-  AdminSection _currentSection = AdminSection.dashboard;
-  GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
-
-  void _selectSection(AdminSection section) {
-    Navigator.of(context).pop(); // close the drawer on the root navigator
-    if (section == _currentSection) return;
-    setState(() {
-      _currentSection = section;
-      _navigatorKey = GlobalKey<NavigatorState>();
-    });
-  }
-
-  Future<void> _logout() {
-    return ref.read(authViewModelProvider.notifier).logout();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authViewModelProvider);
+
+    void selectSection(AdminSection selected) {
+      Navigator.of(context).pop(); // close the drawer
+      if (selected != section) context.go(selected.path);
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_currentSection.vietnameseTitle),
+        title: Text(section.vietnameseTitle),
         actions: [
           PopupMenuButton<String>(
             key: const Key('admin_shell_avatar'),
             tooltip: 'Tài khoản',
             onSelected: (value) {
-              if (value == 'logout') _logout();
+              if (value == 'logout') {
+                ref.read(authViewModelProvider.notifier).logout();
+              }
             },
             itemBuilder: (_) => const <PopupMenuEntry<String>>[
               PopupMenuItem<String>(
@@ -91,36 +61,12 @@ class _AdminShellState extends ConsumerState<AdminShell> {
         ],
       ),
       drawer: _AdminDrawer(
-        currentSection: _currentSection,
+        currentSection: section,
         userName: auth.user?.name,
         userEmail: auth.user?.email,
-        onSelect: _selectSection,
+        onSelect: selectSection,
       ),
-      body: Navigator(
-        key: _navigatorKey,
-        onGenerateRoute: (settings) {
-          // Sections without a real screen yet keep the placeholder until
-          // their phase lands.
-          return MaterialPageRoute<void>(
-            builder: (_) => switch (_currentSection) {
-              AdminSection.dashboard => const DashboardScreen(),
-              AdminSection.orders => const OrdersScreen(),
-              AdminSection.customers => const CustomersScreen(),
-              AdminSection.banners => const BannersScreen(),
-              AdminSection.notifications => const NotificationsScreen(),
-              AdminSection.blog => const BlogPostsScreen(),
-              AdminSection.categories => const CategoriesScreen(),
-              AdminSection.products => const ProductsScreen(),
-              AdminSection.coupons => const CouponsScreen(),
-              AdminSection.productAttributes => const ProductAttributesScreen(),
-              AdminSection.membership => const MembershipScreen(),
-              AdminSection.audit => const AuditScreen(),
-              AdminSection.settings => const SettingsScreen(),
-            },
-            settings: settings,
-          );
-        },
-      ),
+      body: child,
     );
   }
 }

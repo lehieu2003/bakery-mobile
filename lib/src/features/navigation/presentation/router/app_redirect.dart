@@ -62,7 +62,8 @@ String? appRedirect(GateSnapshot gate, String location) {
   if (gate.blocked) return stay(AppRoutes.blocked);
 
   final isAdminArea =
-      location == AppRoutes.admin || location.startsWith('${AppRoutes.admin}/');
+      location == AppRoutes.adminRoot ||
+      location.startsWith('${AppRoutes.adminRoot}/');
 
   // ADMIN goes straight to the admin area (onboarding is customer-facing),
   // and may still open the shared screens a notification links to.
@@ -70,7 +71,9 @@ String? appRedirect(GateSnapshot gate, String location) {
     final isCustomerHome =
         AppRoutes.startScreens.contains(location) ||
         AppRoutes.tabs.contains(location);
-    return isCustomerHome ? AppRoutes.admin : null;
+    return isCustomerHome || location == AppRoutes.adminRoot
+        ? AppRoutes.admin
+        : null;
   }
 
   if (!gate.hasSeenOnboarding) return stay(AppRoutes.onboarding);

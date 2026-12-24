@@ -33,7 +33,7 @@ shader `ink_sparkle` và `pub get` sửa lung tung file ios/android.
     `OfflineBannerWidget` (gắn ở `main.dart`).
   - `utils/` — `format_utils.dart` (`formatVnd`, `formatDateVi`, `formatDateTimeVi`), `order_status_display.dart`,
     `error_message.dart` (`userErrorMessage(error)` — luôn dùng thay vì `error.toString()`).
-- Khu admin: `lib/src/features/admin/{shell,shared,dashboard,orders,…}`; `AdminShell` chọn màn theo `AdminSection`.
+- Khu admin: `lib/src/features/admin/{shell,shared,dashboard,orders,…}`; `AdminShell` (app bar + drawer) bọc màn của section hiện tại; mỗi `AdminSection` có path `/admin/…` (`AdminSectionPath`), route khai báo ở `navigation/presentation/router/admin_routes.dart`.
 - State: Riverpod 2 `Notifier` + state class immutable có `copyWith`; provider khai báo tập trung ở `core/di/`.
 
 ## Quy ước code

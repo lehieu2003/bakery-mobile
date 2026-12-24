@@ -1,3 +1,6 @@
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
+import 'package:bakery_mobile/src/features/admin/shell/domain/admin_section.dart';
+import 'package:bakery_mobile/src/features/admin/shell/presentation/screens/admin_shell.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/network/api_client.dart';
@@ -8,12 +11,12 @@ import 'package:bakery_mobile/src/features/admin/customers/data/repositories/cus
 import 'package:bakery_mobile/src/features/admin/customers/domain/models/admin_customer.dart';
 import 'package:bakery_mobile/src/features/admin/customers/presentation/controllers/customer_detail_view_model.dart';
 import 'package:bakery_mobile/src/features/admin/customers/presentation/screens/customer_detail_screen.dart';
-import 'package:bakery_mobile/src/features/admin/customers/presentation/screens/customers_screen.dart';
 import 'package:bakery_mobile/src/features/auth/domain/models/user.dart';
 import 'package:bakery_mobile/src/features/auth/presentation/controllers/auth_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/admin_router.dart';
 
 /// Mirrors Task 1's `customer_admin_dto_test.dart` detail fixture (T3): the
 /// same customer, recents and notification summary the DTO test pins.
@@ -383,13 +386,11 @@ void main() {
   testWidgets('tapping a customer card pushes the detail screen', (
     tester,
   ) async {
+    final router = adminTestRouter(AdminSection.customers.path);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const Scaffold(body: CustomersScreen()),
-        ),
+        child: adminTestApp(router),
       ),
     );
     await tester.pumpAndSettle();
@@ -399,7 +400,9 @@ void main() {
     await tester.tap(find.text('Nguyễn Văn A'));
     await tester.pumpAndSettle();
 
-    // Detail pushed (root navigator) and loaded for the tapped id.
+    // Detail pushed over the shell and loaded for the tapped id.
+    expect(router.state.uri.path, AppRoutes.adminCustomer('cus-1'));
+    expect(find.byType(AdminShell), findsNothing); // covered, not shown
     expect(find.byType(CustomerDetailScreen), findsOneWidget);
     expect(find.text('Chi tiết khách hàng'), findsOneWidget);
     expect(repo.calls, ['cus-1']);

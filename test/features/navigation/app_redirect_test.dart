@@ -54,8 +54,25 @@ void main() {
       expect(appRedirect(admin, AppRoutes.product('banh-kem')), isNull);
     });
 
+    test('an admin moves freely inside the admin area', () {
+      final admin = _customer.copyWith(isAdmin: true);
+      expect(appRedirect(admin, AppRoutes.adminOrder('BK1')), isNull);
+      expect(appRedirect(admin, AppRoutes.adminProductEdit('p-1')), isNull);
+    });
+
+    test('the bare admin root opens the dashboard', () {
+      final admin = _customer.copyWith(isAdmin: true);
+      expect(AppRoutes.admin, '/admin/dashboard');
+      expect(appRedirect(admin, '/admin'), AppRoutes.admin);
+    });
+
     test('a customer never reaches the admin area', () {
       expect(appRedirect(_customer, AppRoutes.admin), AppRoutes.home);
+      expect(appRedirect(_customer, '/admin'), AppRoutes.home);
+      expect(
+        appRedirect(_customer, AppRoutes.adminOrder('BK1')),
+        AppRoutes.home,
+      );
     });
 
     test('onboarding comes first for anyone who has not seen it', () {

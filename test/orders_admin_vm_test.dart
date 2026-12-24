@@ -1,3 +1,7 @@
+import 'package:bakery_mobile/src/features/admin/orders/presentation/screens/order_detail_screen.dart';
+import 'package:bakery_mobile/src/features/admin/shell/domain/admin_section.dart';
+import 'package:bakery_mobile/src/features/admin/shell/presentation/screens/admin_shell.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/network/api_client.dart';
@@ -12,6 +16,8 @@ import 'package:bakery_mobile/src/features/auth/presentation/controllers/auth_vi
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers/admin_router.dart';
 
 AdminOrder _order(String orderNumber) {
   final createdAt = DateTime.utc(2026, 10, 7);
@@ -288,5 +294,25 @@ void main() {
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       'PL-10',
     );
+  });
+
+  testWidgets('tapping an order opens its detail over the admin shell', (
+    tester,
+  ) async {
+    final router = adminTestRouter(AdminSection.orders.path);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: adminTestApp(router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('PL-1a'));
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.path, AppRoutes.adminOrder('PL-1a'));
+    expect(find.byType(OrderDetailScreen), findsOneWidget);
+    expect(find.byType(AdminShell), findsNothing); // covered, not shown
   });
 }

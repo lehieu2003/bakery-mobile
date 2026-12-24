@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -10,7 +12,6 @@ import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/features/admin/orders/domain/models/admin_order.dart';
 import 'package:bakery_mobile/src/features/admin/orders/presentation/controllers/orders_admin_view_model.dart';
-import 'package:bakery_mobile/src/features/admin/orders/presentation/screens/order_detail_screen.dart';
 import 'package:bakery_mobile/src/features/admin/orders/presentation/widgets/order_card.dart';
 import 'package:bakery_mobile/src/features/admin/orders/utils/orders_csv.dart';
 import 'package:bakery_mobile/src/shared/utils/order_status_display.dart';
@@ -101,13 +102,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   }
 
   void _openOrder(AdminOrder order) {
-    // Root navigator: the detail has its own AppBar and must cover the
-    // AdminShell chrome (this screen lives in the shell's nested Navigator).
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OrderDetailScreen(orderNumber: order.orderNumber),
-      ),
-    );
+    // The detail covers the AdminShell chrome (see `adminRoutes`).
+    context.push(AppRoutes.adminOrder(order.orderNumber));
   }
 
   @override

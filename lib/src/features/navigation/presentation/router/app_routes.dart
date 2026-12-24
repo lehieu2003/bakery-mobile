@@ -7,7 +7,13 @@ abstract final class AppRoutes {
   static const blocked = '/blocked';
   static const onboarding = '/onboarding';
   static const login = '/login';
-  static const admin = '/admin';
+
+  /// Where an admin lands: the dashboard section.
+  static const admin = '/admin/dashboard';
+
+  /// The admin area's root; every admin path starts with it. Sections are
+  /// listed in `AdminSectionPath`.
+  static const adminRoot = '/admin';
 
   // The customer shell's tabs, in bottom-bar order (see [tabs]).
   static const home = '/';
@@ -29,6 +35,15 @@ abstract final class AppRoutes {
   static String blogPost(String slug) => '/blog/${_segment(slug)}';
   static String page(String slug) => '/pages/${_segment(slug)}';
   static String category(String id) => '/categories/${_segment(id)}';
+
+  // Admin screens below a section (bakery-web: /admin/orders/<id>,
+  // /admin/products/new, /admin/products/<id>/edit).
+  static String adminOrder(String orderNumber) =>
+      '/admin/orders/${_segment(orderNumber)}';
+  static String adminCustomer(String id) => '/admin/customers/${_segment(id)}';
+  static const adminProductNew = '/admin/products/new';
+  static String adminProductEdit(String id) =>
+      '/admin/products/${_segment(id)}/edit';
 
   /// The search screen opened on top of a page (from home's search bar or a
   /// link), with its own back button; the search *tab* is [search].
