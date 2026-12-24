@@ -3,9 +3,12 @@ import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/features/auth/domain/models/user.dart';
 import 'package:bakery_mobile/src/features/auth/presentation/controllers/auth_view_model.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import 'fake_api_client.dart';
 
@@ -59,20 +62,47 @@ ProviderContainer makeContainer(
   return container;
 }
 
-/// Pumps [child] as the home of a themed [MaterialApp] inside a
-/// [ProviderScope] backed by [api]. No localization delegates: the app has
-/// no l10n yet.
+/// Pumps [child] as the first screen of a themed app inside a
+/// [ProviderScope] backed by [api]. The app's customer routes sit behind it,
+/// so a tap that opens a screen (`context.push`) opens the real one. No
+/// localization delegates: the app has no l10n yet.
 Future<void> pumpApp(
   WidgetTester tester,
   Widget child, {
   required FakeApiClient api,
   bool signedIn = true,
   List<Override> extra = const [],
+}) => pumpRoutes(
+  tester,
+  api: api,
+  signedIn: signedIn,
+  extra: extra,
+  initialLocation: _testScreen,
+  routes: [GoRoute(path: _testScreen, builder: (_, _) => child)],
+);
+
+/// Pumps the app's customer routes opened at [initialLocation] (a tab of
+/// the shell, `/` by default, or any pushed screen), without the startup
+/// redirect: the session is the one [testOverrides] sets.
+Future<void> pumpRoutes(
+  WidgetTester tester, {
+  required FakeApiClient api,
+  bool signedIn = true,
+  List<Override> extra = const [],
+  String initialLocation = AppRoutes.home,
+  List<RouteBase> routes = const [],
 }) async {
+  final router = GoRouter(
+    initialLocation: initialLocation,
+    routes: [...routes, ...customerRoutes()],
+  );
+  addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
       overrides: testOverrides(api, signedIn: signedIn, extra: extra),
-      child: MaterialApp(theme: AppTheme.light(), home: child),
+      child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
     ),
   );
 }
+
+const _testScreen = '/__test';

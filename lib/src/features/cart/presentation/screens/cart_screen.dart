@@ -2,18 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 
-import 'package:bakery_mobile/src/features/navigation/presentation/controllers/main_tab_controller.dart';
 import 'package:bakery_mobile/src/features/membership/presentation/member_discount_label.dart';
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/core/utils/image_url.dart';
 import 'package:bakery_mobile/src/features/cart/domain/models/cart_item.dart';
-import 'package:bakery_mobile/src/features/cart/presentation/screens/checkout_screen.dart';
-import 'package:bakery_mobile/src/features/catalog/presentation/screens/product_detail_screen.dart';
 import 'package:bakery_mobile/src/shared/widgets/app_network_image_widget.dart';
 import 'package:bakery_mobile/src/shared/utils/format_utils.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
@@ -153,11 +152,7 @@ class CartScreen extends ConsumerWidget {
                             const Gap(AppSpacing.md),
                             FilledButton.icon(
                               onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const CheckoutScreen(),
-                                  ),
-                                );
+                                context.push(AppRoutes.checkout);
                               },
                               icon: const Icon(Icons.payments_outlined),
                               label: const Text('Tiến hành thanh toán'),
@@ -187,12 +182,7 @@ class _CartTile extends ConsumerWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) =>
-                ProductDetailScreen(productIdOrSlug: item.productId),
-          ),
-        ),
+        onTap: () => context.push(AppRoutes.product(item.productId)),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(
@@ -310,8 +300,7 @@ class _EmptyCartView extends ConsumerWidget {
 
   /// The cart sits above the shell: close it onto the product list.
   void _browseProducts(BuildContext context, WidgetRef ref) {
-    ref.read(mainTabProvider.notifier).select(MainTab.search);
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    context.go(AppRoutes.search);
   }
 
   @override

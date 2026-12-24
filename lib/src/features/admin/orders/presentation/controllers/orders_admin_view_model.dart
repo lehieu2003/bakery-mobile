@@ -77,7 +77,7 @@ class OrdersAdminState {
 }
 
 /// Drives the admin orders list: search, status filter, infinite scroll and
-/// pull-to-refresh. A 401 logs the admin out (AppGate then shows login)
+/// pull-to-refresh. A 401 logs the admin out (the router then shows login)
 /// instead of surfacing an error.
 class OrdersAdminViewModel extends Notifier<OrdersAdminState> {
   /// Bumped by every [load]; responses of superseded requests (e.g. an older

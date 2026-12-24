@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
-import 'package:bakery_mobile/src/features/auth/presentation/screens/auth_screen.dart';
 import 'package:bakery_mobile/src/features/reviews/domain/models/product_review.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 
 /// Mirrors MAX_COMMENT_LENGTH in bakery-web app/api/products/[id]/reviews.
 const int _maxCommentLength = 2000;
@@ -108,9 +109,7 @@ class ProductReviewsSection extends ConsumerWidget {
   ) async {
     // Guests are sent to the auth screen instead of getting an error toast.
     if (!isAuthenticated) {
-      await Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const AuthScreen()));
+      await context.push(AppRoutes.login);
       return;
     }
 

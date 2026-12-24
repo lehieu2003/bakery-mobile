@@ -1,5 +1,4 @@
 import 'package:bakery_mobile/src/features/catalog/presentation/catalog_keys.dart';
-import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,7 +19,7 @@ void main() {
     api
       ..stub('GET', bannersPath, (_) => <Object>[])
       ..stub('GET', categoriesPath, (_) => {'categories': <Object>[]});
-    await pumpApp(tester, const MainLayout(), api: api);
+    await pumpRoutes(tester, api: api);
     await tester.pumpAndSettle();
 
     final list = find.byKey(HomeKeys.list);

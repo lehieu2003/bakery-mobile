@@ -4,12 +4,14 @@ import 'package:bakery_mobile/src/core/navigation/app_navigator.dart';
 import 'package:bakery_mobile/src/core/push/push_messaging.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/screens/product_detail_screen.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_router.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/widgets/push_notifications_host.dart';
 import 'package:bakery_mobile/src/features/orders/presentation/screens/order_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../helpers/fake_api_client.dart';
 import '../../helpers/fake_push_messaging.dart';
@@ -63,6 +65,19 @@ void main() {
   });
 
   Future<void> pumpHost(WidgetTester tester, {bool signedIn = true}) async {
+    // The app's routes on the app's navigator, without the startup redirect.
+    final router = GoRouter(
+      navigatorKey: appNavigatorKey,
+      initialLocation: '/__start',
+      routes: [
+        GoRoute(
+          path: '/__start',
+          builder: (_, _) => const Scaffold(body: Text('Trang chủ')),
+        ),
+        ...customerRoutes(),
+      ],
+    );
+    addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(
         overrides: testOverrides(
@@ -70,17 +85,17 @@ void main() {
           signedIn: signedIn,
           extra: [
             pushMessagingProvider.overrideWithValue(push),
+            appRouterProvider.overrideWithValue(router),
             externalUrlOpenerProvider.overrideWithValue((uri) async {
               openedUrls.add(uri);
               return true;
             }),
           ],
         ),
-        child: MaterialApp(
+        child: MaterialApp.router(
           theme: AppTheme.light(),
-          navigatorKey: appNavigatorKey,
+          routerConfig: router,
           builder: (context, child) => PushNotificationsHost(child: child!),
-          home: const Scaffold(body: Text('Trang chủ')),
         ),
       ),
     );

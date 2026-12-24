@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
-import 'package:bakery_mobile/src/features/blog/presentation/screens/blog_detail_screen.dart';
-import 'package:bakery_mobile/src/features/blog/presentation/screens/blog_screen.dart';
-import 'package:bakery_mobile/src/features/cart/presentation/screens/cart_screen.dart';
-import 'package:bakery_mobile/src/features/catalog/presentation/screens/product_detail_screen.dart';
-import 'package:bakery_mobile/src/features/catalog/presentation/screens/search_screen.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/notification_link.dart';
-import 'package:bakery_mobile/src/features/orders/presentation/screens/order_detail_screen.dart';
-import 'package:bakery_mobile/src/features/pages/presentation/screens/page_detail_screen.dart';
+
+/// Where [link] opens in the app, or `null` for a page that only the
+/// browser can show ([ExternalLink]).
+String? notificationLinkLocation(NotificationLink link) => switch (link) {
+  OrderLink(:final orderNumber) => AppRoutes.order(orderNumber),
+  ProductLink(:final productIdOrSlug) => AppRoutes.product(productIdOrSlug),
+  BlogPostLink(:final slug) => AppRoutes.blogPost(slug),
+  BlogListLink() => AppRoutes.blog,
+  InfoPageLink(:final slug) => AppRoutes.page(slug),
+  SearchLink(:final query) => AppRoutes.find(query),
+  CartLink() => AppRoutes.cart,
+  TabLink(:final tab) => AppRoutes.tabs[tab],
+  ExternalLink() => null,
+};
 
 /// Opens [link] from a screen of the app: a screen of the app is pushed, a
 /// tab link goes back to the customer shell on that tab, any other page
@@ -19,31 +28,11 @@ Future<void> openNotificationLink(
   WidgetRef ref,
   NotificationLink link,
 ) async {
-  final Widget? screen = switch (link) {
-    OrderLink(:final orderNumber) => OrderDetailScreen(
-      orderNumber: orderNumber,
-    ),
-    ProductLink(:final productIdOrSlug) => ProductDetailScreen(
-      productIdOrSlug: productIdOrSlug,
-    ),
-    BlogPostLink(:final slug) => BlogDetailScreen(slug: slug),
-    BlogListLink() => const BlogScreen(),
-    InfoPageLink(:final slug) => PageDetailScreen(slug: slug),
-    SearchLink(:final query) => SearchScreen(initialQuery: query),
-    CartLink() => const CartScreen(),
-    TabLink() || ExternalLink() => null,
-  };
-  if (screen != null) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
-    return;
-  }
-
   switch (link) {
-    case TabLink(:final tab):
+    case TabLink():
       // The admin area has no customer tabs.
       if (ref.read(authViewModelProvider).user?.role == 'ADMIN') return;
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      ref.read(mainTabProvider.notifier).select(tab);
+      context.go(notificationLinkLocation(link)!);
     case ExternalLink(:final uri):
       final messenger = ScaffoldMessenger.of(context);
       final opened = await ref
@@ -55,6 +44,6 @@ Future<void> openNotificationLink(
         );
       }
     default:
-      break;
+      context.push(notificationLinkLocation(link)!);
   }
 }

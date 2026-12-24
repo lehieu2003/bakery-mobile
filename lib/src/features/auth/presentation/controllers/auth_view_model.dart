@@ -187,7 +187,7 @@ class AuthViewModel extends Notifier<AuthState> {
       // token the server rejects, or an unreachable backend) — the spec's
       // 401 doctrine is "xóa token → AuthScreen", so logout ALWAYS ends the
       // session client-side. Swallow the error: nothing may block the
-      // return to AuthLayout.
+      // return to the sign-in screen.
     } finally {
       state = state.copyWith(clearUser: true, isSubmitting: false);
     }
@@ -205,7 +205,7 @@ class AuthViewModel extends Notifier<AuthState> {
     });
   }
 
-  /// Deletes the account; on success the user is signed out (AppGate
+  /// Deletes the account; on success the user is signed out (the router
   /// returns to the auth screen). The server's reason lands in errorMessage.
   Future<bool> deleteAccount({required String otp}) {
     return _submit(() async {

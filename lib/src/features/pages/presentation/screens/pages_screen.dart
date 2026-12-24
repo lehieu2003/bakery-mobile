@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
-import 'package:bakery_mobile/src/features/pages/presentation/screens/page_detail_screen.dart';
 import 'package:bakery_mobile/src/features/pages/presentation/widgets/page_templates.dart';
 import 'package:bakery_mobile/src/features/pages/presentation/pages_keys.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 
 /// Brand and policy pages. Their content is built into the app
 /// ([builtInPageTemplate]), so this list needs no network.
@@ -65,11 +66,7 @@ class PagesScreen extends StatelessWidget {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.xl),
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => PageDetailScreen(slug: slug),
-                      ),
-                    );
+                    context.push(AppRoutes.page(slug));
                   },
                   child: Ink(
                     padding: const EdgeInsets.all(AppSpacing.lg),

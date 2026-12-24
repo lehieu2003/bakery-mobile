@@ -1,10 +1,9 @@
-import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/features/cart/presentation/screens/cart_screen.dart';
-import 'package:bakery_mobile/src/features/navigation/presentation/controllers/main_tab_controller.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../helpers/fake_api_client.dart';
 import '../../helpers/pump_app.dart';
@@ -18,7 +17,7 @@ Future<void> _pumpShell(WidgetTester tester) async {
   api
     ..stub('GET', bannersPath, (_) => <Object>[])
     ..stub('GET', categoriesPath, (_) => {'categories': <Object>[]});
-  await pumpApp(tester, const MainLayout(), api: api);
+  await pumpRoutes(tester, api: api);
   await tester.pumpAndSettle();
 }
 
@@ -63,9 +62,7 @@ void main() {
 
   testWidgets('an empty cart leads back to the products', (tester) async {
     await _pumpShell(tester);
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(MainLayout)),
-    );
+    final router = GoRouter.of(tester.element(find.byType(MainLayout)));
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
@@ -75,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(CartScreen), findsNothing);
-    expect(container.read(mainTabProvider), MainTab.search);
+    expect(router.state.matchedLocation, AppRoutes.search);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

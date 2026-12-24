@@ -1,12 +1,12 @@
 import 'package:bakery_mobile/src/core/di/app_providers.dart';
-import 'package:bakery_mobile/src/features/navigation/presentation/controllers/main_tab_controller.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/notifications_keys.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:bakery_mobile/src/features/orders/presentation/screens/order_detail_screen.dart';
 import 'package:bakery_mobile/src/shared/widgets/error_retry_widget.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../helpers/fake_api_client.dart';
 import '../../helpers/fixture.dart';
@@ -205,16 +205,14 @@ void main() {
       tester,
     ) async {
       await pumpList(tester, '/profile');
-      final container = ProviderScope.containerOf(
+      final router = GoRouter.of(
         tester.element(find.byType(NotificationsScreen)),
       );
-      // The shell keeps the tab alive in the app; here the test does.
-      final tab = container.listen(mainTabProvider, (_, _) {});
-      addTearDown(tab.close);
 
       await tapItem(tester);
 
-      expect(tab.read(), MainTab.account);
+      expect(router.state.matchedLocation, AppRoutes.profile);
+      expect(find.byType(NotificationsScreen), findsNothing);
     });
 
     testWidgets('a read notification is not marked again', (tester) async {

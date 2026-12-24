@@ -2,7 +2,6 @@ import 'package:bakery_mobile/src/features/auth/presentation/screens/auth_screen
 import 'package:bakery_mobile/src/core/theme/app_durations.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/catalog_keys.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/screens/home_screen.dart';
-import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -118,7 +117,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       stubHome(api);
 
-      await pumpApp(tester, const MainLayout(), api: api);
+      await pumpRoutes(tester, api: api);
       await tester.pumpAndSettle();
 
       final bar = find.byType(BottomAppBar);

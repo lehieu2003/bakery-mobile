@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:bakery_mobile/src/core/config/app_config.dart';
 import 'package:bakery_mobile/src/core/crash/crash_reporting.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
-import 'package:bakery_mobile/src/core/navigation/app_navigator.dart';
+import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/push/push_messaging.dart';
 import 'package:bakery_mobile/src/core/network/connectivity.dart';
 import 'package:bakery_mobile/src/core/theme/app_theme.dart';
-import 'package:bakery_mobile/src/features/navigation/presentation/screens/app_gate.dart';
+import 'package:bakery_mobile/src/features/app_guard/presentation/soft_update_offer.dart';
 import 'package:bakery_mobile/src/features/notifications/presentation/widgets/push_notifications_host.dart';
 import 'package:bakery_mobile/src/shared/widgets/offline_banner_widget.dart';
 
@@ -40,17 +40,36 @@ Future<void> main() async {
   );
 }
 
-class BakeryMobileApp extends StatelessWidget {
+class BakeryMobileApp extends ConsumerStatefulWidget {
   const BakeryMobileApp({super.key});
+
+  @override
+  ConsumerState<BakeryMobileApp> createState() => _BakeryMobileAppState();
+}
+
+class _BakeryMobileAppState extends ConsumerState<BakeryMobileApp> {
+  @override
+  void initState() {
+    super.initState();
+    // The router shows the splash until startup is done, then offers an
+    // optional update over the first screen. Started after the first frame:
+    // startup updates providers the router is reading while it builds.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final container = ProviderScope.containerOf(context, listen: false);
+      await ref.read(appStartupProvider.notifier).start();
+      if (mounted) await offerSoftUpdate(container);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     const config = AppConfig();
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'Phương Loan Bakery',
-      navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      routerConfig: ref.watch(appRouterProvider),
       builder: (context, child) {
         Widget app = PushNotificationsHost(
           child: ConnectivityWatcher(
@@ -68,7 +87,6 @@ class BakeryMobileApp extends StatelessWidget {
         }
         return app;
       },
-      home: const AppGate(),
     );
   }
 }

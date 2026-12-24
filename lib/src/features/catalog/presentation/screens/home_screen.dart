@@ -12,21 +12,20 @@ import 'package:bakery_mobile/src/shared/widgets/skeleton_product_grid_widget.da
 import 'package:bakery_mobile/src/shared/widgets/empty_state_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/error_retry_widget.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/catalog_keys.dart';
-import 'package:bakery_mobile/src/features/catalog/presentation/screens/category_screen.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/controllers/home_view_model.dart';
-import 'package:bakery_mobile/src/features/catalog/presentation/screens/search_screen.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/widgets/home_banner_dots.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/widgets/home_hero_banner.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/widgets/home_category_rail.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/widgets/home_header.dart';
 import 'package:bakery_mobile/src/features/catalog/presentation/widgets/home_product_card.dart';
-import 'package:bakery_mobile/src/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:bakery_mobile/src/core/theme/app_durations.dart';
 import 'package:bakery_mobile/src/core/theme/app_radius.dart';
 import 'package:bakery_mobile/src/core/theme/app_spacing.dart';
 import 'package:bakery_mobile/src/shared/utils/motion.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/controllers/main_tab_controller.dart';
 import 'package:bakery_mobile/src/features/navigation/presentation/shell_clearance.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bakery_mobile/src/features/navigation/presentation/router/app_routes.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -115,12 +114,8 @@ class _HomeViewState extends ConsumerState<_HomeView> {
             HomeHeader(
               unreadCount: notifications.unreadCount,
               onMenuTap: () => _openDrawer(context),
-              onNotificationTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-              ),
-              onSearchTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
+              onNotificationTap: () => context.push(AppRoutes.notifications),
+              onSearchTap: () => context.push(AppRoutes.find()),
             ),
             const Gap(AppSpacing.md),
             if (showInitialSkeleton) ...[
@@ -173,10 +168,9 @@ class _HomeViewState extends ConsumerState<_HomeView> {
               HomeCategoryRail(
                 key: HomeKeys.categoryRail,
                 categories: vm.categories,
-                onSelect: (category) => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => CategoryScreen(category: category),
-                  ),
+                onSelect: (category) => context.push(
+                  AppRoutes.category(category.id),
+                  extra: category,
                 ),
               ),
             const Gap(AppSpacing.md),
