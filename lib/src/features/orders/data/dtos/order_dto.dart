@@ -8,6 +8,7 @@ class OrderItemDto {
     required this.quantity,
     this.subtotal = 0,
     this.imageUrl = '',
+    this.message,
   });
 
   final String name;
@@ -20,6 +21,9 @@ class OrderItemDto {
   /// Primary product image URL (`product.images[].url`), raw and possibly
   /// relative; resolve with `resolveImageUrl` before displaying.
   final String imageUrl;
+
+  /// Text written on the cake (`orderItems[].message`); null for none.
+  final String? message;
 
   factory OrderItemDto.fromJson(Map<String, dynamic> json) {
     return OrderItemDto(
@@ -34,7 +38,13 @@ class OrderItemDto {
         field: 'OrderItemDto.subtotal',
       ),
       imageUrl: _extractPrimaryImageUrl(json['product']),
+      message: _message(json['message']),
     );
+  }
+
+  static String? _message(Object? raw) {
+    final text = raw?.toString().trim() ?? '';
+    return text.isEmpty ? null : text;
   }
 
   /// Picks the primary product image, falling back to the first non-empty
@@ -61,6 +71,7 @@ class OrderItemDto {
     quantity: quantity,
     subtotal: subtotal,
     imageUrl: imageUrl,
+    message: message,
   );
 }
 

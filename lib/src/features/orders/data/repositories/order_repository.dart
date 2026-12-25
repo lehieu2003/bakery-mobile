@@ -38,6 +38,7 @@ class OrderRepository {
     List<String> incentiveCodes = const [],
     required List<Map<String, dynamic>> items,
     required String idempotencyKey,
+    DateTime? pickupDate,
   }) async {
     final result = await _orderApiService.createOrder(
       customerName: customerName,
@@ -50,6 +51,7 @@ class OrderRepository {
       incentiveCodes: incentiveCodes,
       items: items,
       idempotencyKey: idempotencyKey,
+      pickupDate: pickupDate,
     );
     return result.toDomain();
   }

@@ -10,7 +10,9 @@ import 'package:bakery_mobile/src/core/theme/app_theme.dart';
 import 'package:bakery_mobile/src/core/utils/image_url.dart';
 import 'package:bakery_mobile/src/shared/widgets/skeleton_product_detail_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/skeleton_product_rail_widget.dart';
+import 'package:bakery_mobile/src/features/catalog/domain/made_to_order.dart';
 import 'package:bakery_mobile/src/features/catalog/domain/models/product.dart';
+import 'package:bakery_mobile/src/shared/widgets/app_text_input_widget.dart';
 import 'package:bakery_mobile/src/features/reviews/presentation/widgets/product_reviews_section.dart';
 import 'package:bakery_mobile/src/shared/widgets/app_network_image_widget.dart';
 import 'package:bakery_mobile/src/shared/widgets/discount_badge_widget.dart';
@@ -35,6 +37,9 @@ const double _bottomBarClearance = 120;
 /// Products shown in the "related" strip under the details.
 const int _relatedProductsShown = 8;
 
+/// Longest message the shop writes on a cake.
+const int _cakeMessageMaxLength = 40;
+
 class ProductDetailScreen extends ConsumerStatefulWidget {
   const ProductDetailScreen({super.key, required this.productIdOrSlug});
 
@@ -47,6 +52,7 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
 
 class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   final PageController _imageController = PageController(viewportFraction: 1);
+  final _messageCtrl = TextEditingController();
 
   Product? _product;
   List<Product> _relatedProducts = const [];
@@ -80,6 +86,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   void dispose() {
     _imageTimer?.cancel();
     _imageController.dispose();
+    _messageCtrl.dispose();
     super.dispose();
   }
 
@@ -168,6 +175,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         : null;
     final images = _productImages(product);
     final hasVariants = product.variants.isNotEmpty;
+    // The detail payload marks root categories, so a cake is known even
+    // before the category tree has loaded.
+    final madeToOrder = isMadeToOrder(
+      product,
+      rootSlugById: ref.watch(categoryRootSlugsProvider).valueOrNull,
+    );
     final summaryText = _displayDescription(product);
     final isFavorite = wishlist.isFavorite(product.id);
     final isPendingFavorite = wishlist.isPending(product.id);
@@ -325,6 +338,23 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     ),
                     const Gap(AppSpacing.xl),
                   ],
+                  if (madeToOrder) ...[
+                    Text(
+                      'Lời chúc trên bánh',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Gap(AppSpacing.md),
+                    AppTextInputWidget(
+                      controller: _messageCtrl,
+                      labelText: 'Viết chữ lên bánh',
+                      hintText: 'VD: Chúc mừng sinh nhật Lan!',
+                      maxLength: _cakeMessageMaxLength,
+                      textInputAction: TextInputAction.done,
+                    ),
+                    const Gap(AppSpacing.md),
+                  ],
                   ProductPriceSummary(
                     detailDiscount: detailDiscount,
                     originalPrice: originalPrice,
@@ -373,7 +403,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         price: currentPrice,
         onAddToCart: product.stock > 0
             ? () {
-                cart.addProduct(product, variant: _selectedVariant);
+                cart.addProduct(
+                  product,
+                  variant: _selectedVariant,
+                  message: madeToOrder ? _messageCtrl.text : null,
+                  madeToOrder: madeToOrder,
+                );
                 showAddedToCartSnackBar(context, product.name);
               }
             : null,

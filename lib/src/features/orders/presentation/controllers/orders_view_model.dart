@@ -124,6 +124,7 @@ class OrdersViewModel extends Notifier<OrdersState> {
     required DeliveryMethod deliveryMethod,
     List<String> incentiveCodes = const [],
     required List<Map<String, dynamic>> items,
+    DateTime? pickupDate,
   }) async {
     state = state.copyWith(isCreatingOrder: true, clearError: true);
     final checkoutKey = _checkoutKey ??= newIdempotencyKey();
@@ -141,6 +142,7 @@ class OrdersViewModel extends Notifier<OrdersState> {
             incentiveCodes: incentiveCodes,
             items: items,
             idempotencyKey: checkoutKey,
+            pickupDate: pickupDate,
           );
       _checkoutKey = null;
       final paymentError = created.paymentError;

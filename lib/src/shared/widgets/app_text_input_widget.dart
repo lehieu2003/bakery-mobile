@@ -19,6 +19,7 @@ class AppTextInputWidget extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.autofillHints,
+    this.maxLength,
   });
 
   final TextEditingController? controller;
@@ -41,6 +42,9 @@ class AppTextInputWidget extends StatelessWidget {
   /// wrap related fields in an [AutofillGroup].
   final Iterable<String>? autofillHints;
 
+  /// Caps the text and shows a counter under the field.
+  final int? maxLength;
+
   @override
   Widget build(BuildContext context) {
     return TextFormField(
@@ -56,6 +60,7 @@ class AppTextInputWidget extends StatelessWidget {
       onChanged: onChanged,
       onFieldSubmitted: onSubmitted,
       autofillHints: autofillHints,
+      maxLength: maxLength,
       onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
       decoration: InputDecoration(
         hintText: hintText,

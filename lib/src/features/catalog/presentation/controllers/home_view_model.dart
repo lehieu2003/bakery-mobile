@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:bakery_mobile/src/core/di/app_providers.dart';
 import 'package:bakery_mobile/src/core/di/data_providers.dart';
 import 'package:bakery_mobile/src/features/catalog/data/repositories/catalog_repository.dart';
 import 'package:bakery_mobile/src/features/catalog/domain/models/banner_item.dart';
@@ -61,6 +62,7 @@ class HomeViewModel extends Notifier<HomeState> {
 
   Future<void> loadInitial() async {
     state = state.copyWith(isLoading: true, clearError: true);
+    _warmCategoryTree();
 
     try {
       final repo = ref.read(catalogRepositoryProvider);
@@ -94,5 +96,15 @@ class HomeViewModel extends Notifier<HomeState> {
         errorMessage: userErrorMessage(error),
       );
     }
+  }
+
+  /// Starts loading the category tree the cart uses to spot cakes baked to
+  /// order, so a quick add from the home grid already knows; a failed load
+  /// is retried on the next refresh.
+  void _warmCategoryTree() {
+    if (ref.read(categoryRootSlugsProvider).hasError) {
+      ref.invalidate(categoryRootSlugsProvider);
+    }
+    ref.read(categoryRootSlugsProvider);
   }
 }

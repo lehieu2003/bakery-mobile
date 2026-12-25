@@ -137,6 +137,7 @@ class ProductDto {
     this.variants = const [],
     this.ratingAverage,
     this.reviewCount,
+    this.categories = const [],
   });
 
   final String id;
@@ -157,8 +158,13 @@ class ProductDto {
   final double? ratingAverage;
   final int? reviewCount;
 
+  /// The categories the product sits in (`categories[].category`); the first
+  /// one decides whether it is a cake baked to order.
+  final List<ProductCategoryRef> categories;
+
   factory ProductDto.fromJson(Map<String, dynamic> json) {
     final rawImages = json['images'] as List<dynamic>? ?? const [];
+    final rawCategories = json['categories'] as List<dynamic>? ?? const [];
     final rawVariants = json['variants'] as List<dynamic>? ?? const [];
     return ProductDto(
       id: (json['id'] ?? '').toString(),
@@ -198,6 +204,10 @@ class ProductDto {
               json['reviewCount'],
               field: 'ProductDto.reviewCount',
             ),
+      categories: rawCategories
+          .map(ProductCategoryRef.tryParse)
+          .whereType<ProductCategoryRef>()
+          .toList(),
     );
   }
 
@@ -215,6 +225,7 @@ class ProductDto {
     variants: variants.map((e) => e.toDomain()).toList(),
     ratingAverage: ratingAverage,
     reviewCount: reviewCount,
+    categories: categories,
   );
 }
 

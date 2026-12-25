@@ -17,6 +17,7 @@ class OrderCheckoutService {
     List<String> incentiveCodes = const [],
     required List<Map<String, dynamic>> items,
     required String idempotencyKey,
+    DateTime? pickupDate,
   }) {
     return _orderRepository.createOrder(
       customerName: customerName,
@@ -29,6 +30,7 @@ class OrderCheckoutService {
       incentiveCodes: incentiveCodes,
       items: items,
       idempotencyKey: idempotencyKey,
+      pickupDate: pickupDate,
     );
   }
 }

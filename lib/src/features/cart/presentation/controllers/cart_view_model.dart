@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:bakery_mobile/src/core/di/app_providers.dart';
 
 import 'package:bakery_mobile/src/features/cart/domain/models/cart_item.dart';
+import 'package:bakery_mobile/src/features/catalog/domain/made_to_order.dart';
 import 'package:bakery_mobile/src/features/catalog/domain/models/product.dart';
 
 class CartState {
@@ -11,6 +13,9 @@ class CartState {
   int get totalItems => items.fold(0, (sum, item) => sum + item.quantity);
   double get subtotal => items.fold(0, (sum, item) => sum + item.lineTotal);
 
+  /// Some cake is baked to order: checkout offers a pickup day.
+  bool get hasMadeToOrderItems => items.any((item) => item.madeToOrder);
+
   CartState copyWith({List<CartItem>? items}) {
     return CartState(items: items ?? this.items);
   }
@@ -20,10 +25,30 @@ class CartViewModel extends Notifier<CartState> {
   @override
   CartState build() => const CartState();
 
-  void addProduct(Product product, {ProductVariant? variant}) {
+  /// Adds one [product] (in [variant], if any). A cake baked to order may
+  /// carry a [message] to write on it; the same cake with another message is
+  /// another cake, so it gets its own line. [madeToOrder] defaults to what
+  /// the product's categories say (see [isMadeToOrder]).
+  void addProduct(
+    Product product, {
+    ProductVariant? variant,
+    String? message,
+    bool? madeToOrder,
+  }) {
+    final cake =
+        madeToOrder ??
+        isMadeToOrder(
+          product,
+          rootSlugById: ref.read(categoryRootSlugsProvider).valueOrNull,
+        );
+    final trimmed = message?.trim() ?? '';
+    final cakeMessage = cake && trimmed.isNotEmpty ? trimmed : null;
     final next = [...state.items];
     final existingIndex = next.indexWhere(
-      (item) => item.productId == product.id && item.variantId == variant?.id,
+      (item) =>
+          item.productId == product.id &&
+          item.variantId == variant?.id &&
+          item.message == cakeMessage,
     );
 
     if (existingIndex >= 0) {
@@ -39,6 +64,8 @@ class CartViewModel extends Notifier<CartState> {
           imageUrl: product.thumbnail,
           variantId: variant?.id,
           variantName: variant?.name,
+          message: cakeMessage,
+          madeToOrder: cake,
         ),
       );
     }

@@ -216,6 +216,16 @@ class _CartTile extends ConsumerWidget {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
+                    if (item.message case final message?) ...[
+                      const Gap(AppSpacing.xs),
+                      Text(
+                        'Chữ trên bánh: “$message”',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontStyle: FontStyle.italic,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                     const Gap(AppSpacing.sm),
                     Text(
                       formatVnd(item.price),
